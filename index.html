@@ -1,0 +1,4485 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SI Tracker</title><meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>/* Design tokens. Change colours/type here only. See docs/FILES.md */
+:root {
+  --bg: #0f1115; --s1: #161a20; --s2: #1d222a; --s3: #2a303a; --line: #262c35;
+  --text: #ece7dc; --muted: #9399a4; --faint: #626976;
+  --accent: #d9a441; --accent-ink: #1a1306; --accent-dim: rgba(217,164,65,.16);
+  --done: #4fa89b; --done-dim: rgba(79,168,155,.18);
+  --over: #e0675c; --over-dim: rgba(224,103,92,.16);
+  --exam: #7f93c9;
+  --f-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --f-ui: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --r-1: 6px; --r-2: 10px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 40px; --sp-7: 64px;
+  --nav-w: 208px;
+}
+
+*,*::before,*::after { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--f-ui); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+h1,h2,h3,p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-1); }
+.num { font-family: var(--f-display); font-feature-settings: 'lnum'; }
+.muted { color: var(--muted); } .faint { color: var(--faint); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* app shell */
+.shell { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
+.nav { position: sticky; top: 0; height: 100vh; padding: var(--sp-5) var(--sp-4); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--sp-1); }
+.brand { font: 500 22px/1.1 var(--f-display); padding: 0 var(--sp-3) var(--sp-5); letter-spacing: -.01em; }
+.brand small { display: block; font: 400 12px var(--f-ui); color: var(--faint); margin-top: 4px; letter-spacing: 0; }
+.nav a { display: flex; justify-content: space-between; align-items: center; padding: 8px var(--sp-3); border-radius: var(--r-1); color: var(--muted); text-decoration: none; }
+.nav a:hover { background: var(--s1); color: var(--text); }
+.nav a[aria-current="page"] { background: var(--s2); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.nav .count { font-size: 12px; color: var(--over); }
+.nav .gap { flex: 1; }
+.main { padding: var(--sp-6) var(--sp-6) var(--sp-7); max-width: 1180px; width: 100%; }
+.warn { background: var(--over-dim); border: 1px solid var(--over); border-radius: var(--r-1); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-5); }
+
+@media (max-width: 820px) {
+  .shell { grid-template-columns: 1fr; }
+  .nav { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; top: auto; height: auto; flex-direction: row; overflow-x: auto; gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); background: rgba(15,17,21,.96); }
+  .nav .brand, .nav .gap { display: none; }
+  .nav a { flex: 0 0 auto; padding: 10px 12px; white-space: nowrap; }
+  .nav a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--accent); }
+  .main { padding: var(--sp-5) 16px 96px; }
+}
+
+/* headings */
+.page-title { font: 500 34px/1.1 var(--f-display); letter-spacing: -.015em; }
+.page-sub { color: var(--muted); margin-top: var(--sp-2); max-width: 62ch; }
+.section { margin-top: var(--sp-6); }
+.section > h2 { font: 600 15px var(--f-ui); margin-bottom: var(--sp-3); }
+.rule { border: 0; border-top: 1px solid var(--line); margin: var(--sp-5) 0; }
+
+/* buttons, fields */
+.btn { background: var(--s2); border: 1px solid var(--s3); padding: 8px 14px; border-radius: var(--r-1); cursor: pointer; }
+.btn:hover { border-color: var(--faint); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.quiet { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.sm { padding: 4px 10px; font-size: 13px; }
+.row { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; }
+.field { display: grid; gap: 4px; } .field > span { font-size: 13px; color: var(--muted); }
+input, select, textarea { background: var(--s1); border: 1px solid var(--s3); border-radius: var(--r-1); padding: 8px 10px; width: 100%; min-width: 0; }
+input[type=checkbox] { width: auto; accent-color: var(--accent); }
+input:hover, select:hover, textarea:hover { border-color: var(--faint); }
+textarea { resize: vertical; min-height: 64px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); }
+
+/* badges */
+.badge { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; background: var(--s2); color: var(--muted); border: 1px solid var(--s3); white-space: nowrap; }
+.badge.Overdue { background: var(--over-dim); color: var(--over); border-color: transparent; }
+.badge.Done { background: var(--done-dim); color: var(--done); border-color: transparent; }
+.badge.Due { background: var(--accent-dim); color: var(--accent); border-color: transparent; }
+
+/* tables */
+.table-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 13px; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; background: var(--bg); }
+td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:hover td { background: rgba(255,255,255,.015); }
+td.wrap { min-width: 220px; }
+
+/* modal */
+dialog { background: var(--s1); color: var(--text); border: 1px solid var(--s3); border-radius: var(--r-2); padding: var(--sp-5); width: min(560px, calc(100vw - 32px)); max-height: 88vh; overflow: auto; }
+dialog::backdrop { background: rgba(5,6,8,.72); }
+dialog h2 { font: 500 24px var(--f-display); margin-bottom: var(--sp-4); }
+dialog .actions { display: flex; gap: var(--sp-3); justify-content: flex-end; margin-top: var(--sp-5); }
+
+/* meter */
+.meter { height: 6px; background: var(--s3); border-radius: 3px; overflow: hidden; }
+.meter > i { display: block; height: 100%; background: var(--accent); }
+.meter.done > i { background: var(--done); }
+
+/* ===== Today ===== */
+.hero h1 { font: 500 clamp(38px, 6vw, 64px)/1.02 var(--f-display); letter-spacing: -.02em; }
+.hero p { color: var(--muted); margin-top: var(--sp-3); font-size: 17px; max-width: 58ch; }
+.hero p b { color: var(--text); font-weight: 500; }
+.runway { margin-top: var(--sp-6); }
+.runway-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-4); margin-bottom: var(--sp-3); flex-wrap: wrap; }
+.runway-head h2 { font: 600 15px var(--f-ui); }
+.legend { display: flex; gap: var(--sp-4); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+.strip { position: relative; display: grid; grid-template-columns: repeat(80, 1fr); gap: 2px; padding-top: 22px; }
+.wk { position: relative; height: 38px; border-radius: 2px; background: var(--c, var(--s2)); opacity: .5; overflow: hidden; }
+.wk.past { opacity: 1; }
+.wk.now { opacity: 1; box-shadow: 0 0 0 1.5px var(--text); z-index: 2; }
+.wk .fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--done); }
+.wk.break { --c: #6d5524; } .wk.normal { --c: var(--s3); } .wk.exam { --c: #3d476b; }
+.wk.past.break { --c: #8a6a2c; }
+.gate { position: absolute; top: 4px; width: 0; height: 14px; border-left: 1px solid var(--accent); }
+.gate::after { content: ''; position: absolute; top: -3px; left: -3px; width: 5px; height: 5px; background: var(--accent); transform: rotate(45deg); }
+.gate.done { border-color: var(--done); } .gate.done::after { background: var(--done); }
+.gate.late { border-color: var(--over); } .gate.late::after { background: var(--over); }
+.here { position: absolute; top: auto; bottom: -22px; font-size: 12px; color: var(--text); transform: translateX(-50%); white-space: nowrap; }
+.axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--faint); margin-top: 28px; }
+@media (max-width: 820px) { .strip { grid-template-columns: repeat(40, 1fr); row-gap: 2px; } .wk { height: 26px; } .strip-gates { display: none; } }
+
+.today-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--sp-7); margin-top: var(--sp-6); }
+@media (max-width: 960px) { .today-grid { grid-template-columns: 1fr; gap: var(--sp-6); } }
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo li { display: grid; grid-template-columns: 4px 1fr auto; gap: var(--sp-3); padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.todo li:last-child { border-bottom: 1px solid var(--line); }
+.todo li:hover .t { text-decoration: underline; text-decoration-color: var(--faint); }
+.todo .bar { background: var(--faint); border-radius: 2px; }
+.todo .overdue .bar { background: var(--over); } .todo .soon .bar { background: var(--accent); } .todo .revisit .bar { background: var(--exam); } .todo .active .bar { background: var(--done); }
+.todo .t { font-weight: 500; }
+.todo .s { display: flex; gap: var(--sp-3); font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.todo .d { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.empty { padding: var(--sp-5) 0; color: var(--muted); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.empty b { color: var(--text); font-weight: 500; }
+
+.facts { display: grid; gap: var(--sp-5); align-content: start; }
+.fact .k { color: var(--muted); font-size: 13px; }
+.fact .v { font: 500 34px/1.1 var(--f-display); margin: 2px 0 8px; letter-spacing: -.01em; }
+.fact .v small { font: 400 15px var(--f-ui); color: var(--muted); margin-left: 6px; }
+.fact .n { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.fact .n.bad { color: var(--over); } .fact .n.good { color: var(--done); }
+.quick { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-5); }
+.suggest { margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border-left: 2px solid var(--exam); background: var(--s1); color: var(--muted); font-size: 14px; }
+.suggest b { color: var(--text); font-weight: 500; }
+
+.more { margin-top: var(--sp-3); }
+tr.now-row td { background: var(--accent-dim); }
+td.nowrap { white-space: nowrap; }
+
+dialog.reminder { border-top: 2px solid var(--accent); }
+.remlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.remlist li { padding-bottom: 12px; border-bottom: 1px solid var(--line); } .remlist li:last-child { border-bottom: 0; }
+</style></head><body>
+<div class="shell"><nav class="nav" id="nav" aria-label="Main"></nav><main class="main" id="main"></main></div>
+<script>(() => {
+  // js/seed.js
+  var seed_default = {
+    "roadmap": [
+      {
+        "id": "R01",
+        "phase": "1 Break sprint",
+        "area": "DSA",
+        "topic": "Complexity + arrays/strings",
+        "done": "Explain Big-O; solve ~20 mixed array/string problems; mistake log started",
+        "how": "NeetCode/Striver list in C++; log every problem in DSA Log",
+        "start": "2026-12-21",
+        "deadline": "2027-01-03",
+        "priority": "Must",
+        "est": 8,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R02",
+        "phase": "1 Break sprint",
+        "area": "DSA",
+        "topic": "Binary search, two pointers, sliding window",
+        "done": "Recognise each pattern; solve ~25 mediums; write the invariant and edge cases before coding",
+        "how": "Topic-wise practice; redo misses after 7 days",
+        "start": "2026-12-28",
+        "deadline": "2027-01-10",
+        "priority": "Must",
+        "est": 9,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R03",
+        "phase": "1 Break sprint",
+        "area": "DSA",
+        "topic": "Hashing (maps and sets)",
+        "done": "Use unordered_map/set fluently; solve ~15 problems",
+        "how": "Topic list; implement a simple hash map once",
+        "start": "2027-01-04",
+        "deadline": "2027-01-17",
+        "priority": "Must",
+        "est": 6,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R04",
+        "phase": "1 Break sprint",
+        "area": "Language",
+        "topic": "C++ STL fluency",
+        "done": "Vector, map, set, priority_queue, sort with comparator, without looking up syntax",
+        "how": "Write common operations from memory; use C++ in all DSA solutions",
+        "start": "2026-12-21",
+        "deadline": "2027-01-10",
+        "priority": "Must",
+        "est": 6,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R05",
+        "phase": "1 Break sprint",
+        "area": "Tools",
+        "topic": "Git + GitHub",
+        "done": "Branch, commit, open a PR, resolve a merge conflict; one repo with clean history",
+        "how": "Use daily on Project 1; first chapters of Pro Git",
+        "start": "2026-12-21",
+        "deadline": "2027-01-03",
+        "priority": "Must",
+        "est": 4,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R06",
+        "phase": "1 Break sprint",
+        "area": "Contest",
+        "topic": "Codeforces baseline",
+        "done": "2 rated contests done; weak topics listed in Mock Log",
+        "how": "Participate live; upsolve problems A and B afterwards",
+        "start": "2026-12-21",
+        "deadline": "2027-01-10",
+        "priority": "Should",
+        "est": 5,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R07",
+        "phase": "1 Break sprint",
+        "area": "Planning",
+        "topic": "Fill Academic sheet; talk to seniors",
+        "done": "Real exam dates entered; 2-3 seniors asked which ML/quant/cyber roles BITS students actually got",
+        "how": "Check the academic calendar; short conversations with seniors",
+        "start": "2026-12-21",
+        "deadline": "2026-12-27",
+        "priority": "Must",
+        "est": 2,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R08",
+        "phase": "1 Break sprint",
+        "area": "Python",
+        "topic": "Python fluency + OOP basics",
+        "done": "Write modular scripts using classes, collections, exceptions, files and venv",
+        "how": "Official Python tutorial; build a small CLI tool without copying line by line",
+        "start": "2026-12-28",
+        "deadline": "2027-01-24",
+        "priority": "Must",
+        "est": 8,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R09",
+        "phase": "2 Core build",
+        "area": "DSA",
+        "topic": "Linked lists, stacks, queues",
+        "done": "Implement from scratch once; solve ~25 problems",
+        "how": "Implement, then curated problems; note trade-offs",
+        "start": "2027-01-11",
+        "deadline": "2027-01-31",
+        "priority": "Must",
+        "est": 8,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R10",
+        "phase": "2 Core build",
+        "area": "DSA",
+        "topic": "Trees and BST",
+        "done": "Traversals, LCA, BST operations; solve ~20 problems and explain recursion aloud",
+        "how": "C++ implementations + timed practice",
+        "start": "2027-01-25",
+        "deadline": "2027-02-14",
+        "priority": "Must",
+        "est": 9,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R11",
+        "phase": "2 Core build",
+        "area": "DSA",
+        "topic": "Heaps and tries",
+        "done": "Top-K, priority-queue patterns, trie basics; solve ~15 problems",
+        "how": "Implement a heap once; then problems",
+        "start": "2027-02-08",
+        "deadline": "2027-02-28",
+        "priority": "Must",
+        "est": 7,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R12",
+        "phase": "2 Core build",
+        "area": "Databases",
+        "topic": "SQL fundamentals",
+        "done": "30-40 queries covering joins, group by, CTEs and window functions; explain why each works",
+        "how": "SQLBolt, then pgexercises.com",
+        "start": "2027-01-11",
+        "deadline": "2027-02-14",
+        "priority": "Must",
+        "est": 8,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R13",
+        "phase": "2 Core build",
+        "area": "Maths",
+        "topic": "Probability: counting + conditional probability",
+        "done": "Solve 5 problems a week with written reasoning; Bayes without looking up the formula",
+        "how": "Harvard Stat 110 lectures + problem sets",
+        "start": "2027-01-11",
+        "deadline": "2027-02-28",
+        "priority": "Must",
+        "est": 8,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R14",
+        "phase": "2 Core build",
+        "area": "Core CS",
+        "topic": "OOP + design basics",
+        "done": "Encapsulation, polymorphism, composition, practical SOLID; explain design choices",
+        "how": "Use your college course; model a small domain in code",
+        "start": "2027-01-18",
+        "deadline": "2027-02-28",
+        "priority": "Must",
+        "est": 5,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R15",
+        "phase": "2 Core build",
+        "area": "Project",
+        "topic": "Project 1: requirements, schema, CRUD",
+        "done": "Written requirements, DB schema, working CRUD (see Projects sheet)",
+        "how": "Django official tutorial; commit each milestone",
+        "start": "2027-01-25",
+        "deadline": "2027-02-28",
+        "priority": "Must",
+        "est": 14,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R16",
+        "phase": "2 Core build",
+        "area": "Resume",
+        "topic": "Resume v0 (draft)",
+        "done": "One-page draft with honest skills and project bullets",
+        "how": "Use a simple template; get a senior's quick read",
+        "start": "2027-02-15",
+        "deadline": "2027-03-31",
+        "priority": "Should",
+        "est": 2,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R17",
+        "phase": "2 Core build",
+        "area": "Databases",
+        "topic": "DBMS concepts",
+        "done": "Explain normalisation, indexes, transactions, ACID and isolation with examples",
+        "how": "College course + concise interview notes",
+        "start": "2027-02-15",
+        "deadline": "2027-04-20",
+        "priority": "Must",
+        "est": 8,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R18",
+        "phase": "2 Core build",
+        "area": "Core CS",
+        "topic": "Operating Systems",
+        "done": "Explain processes, threads, scheduling, synchronisation, deadlocks, virtual memory without notes",
+        "how": "College lectures first; OSTEP for gaps; draw diagrams",
+        "start": "2027-02-15",
+        "deadline": "2027-05-15",
+        "priority": "Must",
+        "est": 12,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R19",
+        "phase": "3 Midsem",
+        "area": "DSA",
+        "topic": "Midsem maintenance",
+        "done": "3-4 problems per week only; protect grades and sleep",
+        "how": "Short daily sessions; no new topics",
+        "start": "2027-03-01",
+        "deadline": "2027-03-21",
+        "priority": "Must",
+        "est": 4,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R20",
+        "phase": "4 Explore & decide",
+        "area": "DSA",
+        "topic": "Graphs",
+        "done": "BFS/DFS, components, shortest paths, topological sort, DSU; ~30 problems",
+        "how": "Build a graph template; mix problem patterns",
+        "start": "2027-03-22",
+        "deadline": "2027-04-11",
+        "priority": "Must",
+        "est": 12,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R21",
+        "phase": "4 Explore & decide",
+        "area": "DSA",
+        "topic": "Dynamic programming + greedy",
+        "done": "1D/2D DP, knapsack, LIS, interval basics, greedy; ~40 problems",
+        "how": "State and recurrence first; keep a DP pattern sheet",
+        "start": "2027-04-12",
+        "deadline": "2027-06-05",
+        "priority": "Must",
+        "est": 16,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R22",
+        "phase": "4 Explore & decide",
+        "area": "Maths",
+        "topic": "Probability: expectation, variance, distributions",
+        "done": "Solve standard problems without formula lookup",
+        "how": "Stat 110 + problem sets",
+        "start": "2027-03-22",
+        "deadline": "2027-04-25",
+        "priority": "Should",
+        "est": 6,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R23",
+        "phase": "4 Explore & decide",
+        "area": "Project",
+        "topic": "Project 1: auth, API, tests, deploy",
+        "done": "Auth + permissions, REST API with validation, tests on core flows, README, live demo",
+        "how": "Django REST Framework; test with Postman/curl",
+        "start": "2027-03-22",
+        "deadline": "2027-04-30",
+        "priority": "Must",
+        "est": 16,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R24",
+        "phase": "4 Explore & decide",
+        "area": "Explore",
+        "topic": "ML sprint (10-12 days)",
+        "done": "Baseline model on a tabular dataset; explain metrics, overfitting, leakage; one-page reflection",
+        "how": "scikit-learn tutorials or Ng's ML Specialization course 1; Kaggle dataset",
+        "start": "2027-03-22",
+        "deadline": "2027-04-03",
+        "priority": "Should",
+        "est": 9,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R25",
+        "phase": "4 Explore & decide",
+        "area": "Explore",
+        "topic": "Quant sprint (10-12 days)",
+        "done": "5 puzzles a day; one simple hypothesis test with limits written; one-page reflection",
+        "how": "Zhou's quant guide or Heard on the Street; public market data",
+        "start": "2027-04-04",
+        "deadline": "2027-04-15",
+        "priority": "Should",
+        "est": 9,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R26",
+        "phase": "4 Explore & decide",
+        "area": "Explore",
+        "topic": "Cyber sprint (10 days)",
+        "done": "Complete beginner web-security labs; write up one vulnerability and its fix; one-page reflection",
+        "how": "PortSwigger Web Security Academy, OWASP Top 10, OverTheWire Bandit (legal labs only)",
+        "start": "2027-04-16",
+        "deadline": "2027-04-25",
+        "priority": "Should",
+        "est": 9,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R27",
+        "phase": "4 Explore & decide",
+        "area": "Decision",
+        "topic": "Choose primary track",
+        "done": "Scorecard filled in Track Decision sheet; decision recorded with date",
+        "how": "Score enjoyment, aptitude, role availability, project fit",
+        "start": "2027-04-25",
+        "deadline": "2027-04-30",
+        "priority": "Must",
+        "est": 2,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R28",
+        "phase": "4 Explore & decide",
+        "area": "Core CS",
+        "topic": "Computer Networks",
+        "done": "Explain DNS, HTTP/HTTPS, TCP vs UDP, TLS and a browser request end to end",
+        "how": "College course + Wireshark demos",
+        "start": "2027-03-01",
+        "deadline": "2027-05-31",
+        "priority": "Must",
+        "est": 10,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R29",
+        "phase": "5 Compre",
+        "area": "DSA",
+        "topic": "Compre maintenance",
+        "done": "3-4 problems per week; coursework first",
+        "how": "Short daily sessions",
+        "start": "2027-04-26",
+        "deadline": "2027-05-30",
+        "priority": "Must",
+        "est": 5,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R30",
+        "phase": "6 Summer push",
+        "area": "Project",
+        "topic": "Project 2: track project (scope to demo)",
+        "done": "Working project in chosen track with evaluation, limitations, README and short demo",
+        "how": "ML: RAG demo; Quant: research notebook; Cyber: hardened Project 1 + threat model",
+        "start": "2027-05-01",
+        "deadline": "2027-06-15",
+        "priority": "Must",
+        "est": 28,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R31",
+        "phase": "6 Summer push",
+        "area": "Track",
+        "topic": "Track-specific deep dive",
+        "done": "ML: sklearn to PyTorch basics. Quant: C++ numerics + probability. Cyber: secure design + Linux.",
+        "how": "Only for the chosen track; official tutorials",
+        "start": "2027-05-01",
+        "deadline": "2027-06-15",
+        "priority": "After track",
+        "est": 15,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R32",
+        "phase": "6 Summer push",
+        "area": "Interview",
+        "topic": "Timed OA practice (2 sets/week)",
+        "done": "3 realistic OA mocks done and every miss reviewed",
+        "how": "Platform contests and company-style tests; log in Mock Log",
+        "start": "2027-05-31",
+        "deadline": "2027-06-30",
+        "priority": "Must",
+        "est": 16,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R33",
+        "phase": "6 Summer push",
+        "area": "Interview",
+        "topic": "Core CS question bank + oral revision",
+        "done": "Explain DBMS, OS, OOP, Networks aloud without notes",
+        "how": "Spaced-repetition question bank; record yourself",
+        "start": "2027-06-01",
+        "deadline": "2027-06-20",
+        "priority": "Must",
+        "est": 10,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R34",
+        "phase": "6 Summer push",
+        "area": "Resume",
+        "topic": "Resume v1 + senior review",
+        "done": "Reviewed one-page resume with measurable bullets and links",
+        "how": "Ask seniors and the placement cell; tailor per role family",
+        "start": "2027-06-01",
+        "deadline": "2027-06-10",
+        "priority": "Must",
+        "est": 4,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R35",
+        "phase": "6 Summer push",
+        "area": "Portfolio",
+        "topic": "GitHub polish",
+        "done": "Pinned repos with clean READMEs, setup steps and demo links",
+        "how": "Review each repo as a stranger would",
+        "start": "2027-06-01",
+        "deadline": "2027-06-20",
+        "priority": "Must",
+        "est": 5,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R36",
+        "phase": "6 Summer push",
+        "area": "Interview",
+        "topic": "Mock interviews (1/week)",
+        "done": "At least 2 mocks with written feedback and an improvement plan",
+        "how": "Seniors, peers or platforms; log in Mock Log",
+        "start": "2027-06-01",
+        "deadline": "2027-06-25",
+        "priority": "Must",
+        "est": 8,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R37",
+        "phase": "6 Summer push",
+        "area": "Recruitment",
+        "topic": "SI application pack ready",
+        "done": "Resume, project demos, transcript/CGPA info, role shortlist, Applications sheet set up",
+        "how": "Check official notices and eligibility early",
+        "start": "2027-06-15",
+        "deadline": "2027-06-25",
+        "priority": "Must",
+        "est": 4,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R38",
+        "phase": "7 Apply Jul-Dec 2027",
+        "area": "Recruitment",
+        "topic": "SI applications begin",
+        "done": "Eligible applications submitted promptly; each tracked in Applications",
+        "how": "Follow official dates; tailor resume per role",
+        "start": "2027-07-01",
+        "deadline": "2027-07-31",
+        "priority": "Must",
+        "est": 10,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R39",
+        "phase": "7 Apply Jul-Dec 2027",
+        "area": "Recruitment",
+        "topic": "Off-campus portals + referrals",
+        "done": "Regular scan of company career pages and referral asks; tracked in Applications",
+        "how": "Many summer roles open Aug-Nov; apply early",
+        "start": "2027-08-01",
+        "deadline": "2027-11-30",
+        "priority": "Should",
+        "est": 20,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R40",
+        "phase": "7 Apply Jul-Dec 2027",
+        "area": "DSA",
+        "topic": "Maintenance (2-3 problems/week, 2 contests/month)",
+        "done": "Streak kept; weak topics revisited",
+        "how": "Short sessions; prioritise revisits from DSA Log",
+        "start": "2027-07-05",
+        "deadline": "2027-12-31",
+        "priority": "Must",
+        "est": 50,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R41",
+        "phase": "7 Apply Jul-Dec 2027",
+        "area": "Interview",
+        "topic": "Feedback loop after every rejection",
+        "done": "Reason and fix-topic logged within 48 hours of each result",
+        "how": "Log in Mock Log and Applications notes",
+        "start": "2027-07-01",
+        "deadline": "2027-12-31",
+        "priority": "Must",
+        "est": 10,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R42",
+        "phase": "7 Apply Jul-Dec 2027",
+        "area": "Review",
+        "topic": "July-December opportunity review",
+        "done": "All opportunities tracked; gaps and next steps written down",
+        "how": "Review Applications and Mock Log together",
+        "start": "2027-12-01",
+        "deadline": "2027-12-31",
+        "priority": "Must",
+        "est": 3,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R43",
+        "phase": "8 SI cycle prep",
+        "area": "DSA",
+        "topic": "DSA revision + weak-topic repair",
+        "done": "Redo weak patterns; timed sets back to consistent accuracy",
+        "how": "Use DSA Log pattern coverage and mistakes",
+        "start": "2028-01-03",
+        "deadline": "2028-02-28",
+        "priority": "Must",
+        "est": 30,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R44",
+        "phase": "8 SI cycle prep",
+        "area": "Interview",
+        "topic": "Mocks 2/week + resume refresh",
+        "done": "Resume updated with latest work; mock scores steady",
+        "how": "Seniors, peers, platforms",
+        "start": "2028-01-03",
+        "deadline": "2028-02-28",
+        "priority": "Must",
+        "est": 25,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R45",
+        "phase": "8 SI cycle prep",
+        "area": "Recruitment",
+        "topic": "March SI cycle",
+        "done": "Applications and interviews tracked; feedback logged",
+        "how": "Verify official schedule with campus unit",
+        "start": "2028-03-01",
+        "deadline": "2028-03-31",
+        "priority": "Must",
+        "est": 20,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R46",
+        "phase": "9 Placement prep",
+        "area": "Recruitment",
+        "topic": "Company research + role-tailored resumes",
+        "done": "Shortlist of target companies; resume version per role family",
+        "how": "Company sites, seniors, past placement data",
+        "start": "2028-04-01",
+        "deadline": "2028-05-31",
+        "priority": "Must",
+        "est": 20,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R47",
+        "phase": "9 Placement prep",
+        "area": "Interview",
+        "topic": "OA + mock readiness",
+        "done": "Consistent timed performance; project deep-dive and behavioural stories ready",
+        "how": "2 mocks/week; review every gap",
+        "start": "2028-04-01",
+        "deadline": "2028-06-30",
+        "priority": "Must",
+        "est": 40,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      },
+      {
+        "id": "R48",
+        "phase": "9 Placement prep",
+        "area": "Recruitment",
+        "topic": "Full-time placement applications begin",
+        "done": "Official process checked; applications tracked",
+        "how": "Follow the official campus calendar",
+        "start": "2028-06-15",
+        "deadline": "2028-07-01",
+        "priority": "Must",
+        "est": 5,
+        "status": "Not started",
+        "progress": 0,
+        "spent": 0,
+        "notes": ""
+      }
+    ],
+    "weeks": [
+      {
+        "n": 1,
+        "start": "2026-12-21",
+        "type": "Break",
+        "planned": 20,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 2,
+        "start": "2026-12-28",
+        "type": "Break",
+        "planned": 20,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 3,
+        "start": "2027-01-04",
+        "type": "Break",
+        "planned": 20,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 4,
+        "start": "2027-01-11",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 5,
+        "start": "2027-01-18",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 6,
+        "start": "2027-01-25",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 7,
+        "start": "2027-02-01",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 8,
+        "start": "2027-02-08",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 9,
+        "start": "2027-02-15",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 10,
+        "start": "2027-02-22",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 11,
+        "start": "2027-03-01",
+        "type": "Exam",
+        "planned": 6,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 12,
+        "start": "2027-03-08",
+        "type": "Exam",
+        "planned": 6,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 13,
+        "start": "2027-03-15",
+        "type": "Exam",
+        "planned": 6,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 14,
+        "start": "2027-03-22",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 15,
+        "start": "2027-03-29",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 16,
+        "start": "2027-04-05",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 17,
+        "start": "2027-04-12",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 18,
+        "start": "2027-04-19",
+        "type": "Normal",
+        "planned": 12,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 19,
+        "start": "2027-04-26",
+        "type": "Exam",
+        "planned": 6,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 20,
+        "start": "2027-05-03",
+        "type": "Exam",
+        "planned": 6,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 21,
+        "start": "2027-05-10",
+        "type": "Exam",
+        "planned": 6,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 22,
+        "start": "2027-05-17",
+        "type": "Exam",
+        "planned": 6,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 23,
+        "start": "2027-05-24",
+        "type": "Exam",
+        "planned": 6,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 24,
+        "start": "2027-05-31",
+        "type": "Break",
+        "planned": 20,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 25,
+        "start": "2027-06-07",
+        "type": "Break",
+        "planned": 20,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 26,
+        "start": "2027-06-14",
+        "type": "Break",
+        "planned": 20,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 27,
+        "start": "2027-06-21",
+        "type": "Break",
+        "planned": 20,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 28,
+        "start": "2027-06-28",
+        "type": "Break",
+        "planned": 20,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 29,
+        "start": "2027-07-05",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 30,
+        "start": "2027-07-12",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 31,
+        "start": "2027-07-19",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 32,
+        "start": "2027-07-26",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 33,
+        "start": "2027-08-02",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 34,
+        "start": "2027-08-09",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 35,
+        "start": "2027-08-16",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 36,
+        "start": "2027-08-23",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 37,
+        "start": "2027-08-30",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 38,
+        "start": "2027-09-06",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 39,
+        "start": "2027-09-13",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 40,
+        "start": "2027-09-20",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 41,
+        "start": "2027-09-27",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 42,
+        "start": "2027-10-04",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 43,
+        "start": "2027-10-11",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 44,
+        "start": "2027-10-18",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 45,
+        "start": "2027-10-25",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 46,
+        "start": "2027-11-01",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 47,
+        "start": "2027-11-08",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 48,
+        "start": "2027-11-15",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 49,
+        "start": "2027-11-22",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 50,
+        "start": "2027-11-29",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 51,
+        "start": "2027-12-06",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 52,
+        "start": "2027-12-13",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 53,
+        "start": "2027-12-20",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 54,
+        "start": "2027-12-27",
+        "type": "Normal",
+        "planned": 9,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 55,
+        "start": "2028-01-03",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 56,
+        "start": "2028-01-10",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 57,
+        "start": "2028-01-17",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 58,
+        "start": "2028-01-24",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 59,
+        "start": "2028-01-31",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 60,
+        "start": "2028-02-07",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 61,
+        "start": "2028-02-14",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 62,
+        "start": "2028-02-21",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 63,
+        "start": "2028-02-28",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 64,
+        "start": "2028-03-06",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 65,
+        "start": "2028-03-13",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 66,
+        "start": "2028-03-20",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 67,
+        "start": "2028-03-27",
+        "type": "Normal",
+        "planned": 11,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 68,
+        "start": "2028-04-03",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 69,
+        "start": "2028-04-10",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 70,
+        "start": "2028-04-17",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 71,
+        "start": "2028-04-24",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 72,
+        "start": "2028-05-01",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 73,
+        "start": "2028-05-08",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 74,
+        "start": "2028-05-15",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 75,
+        "start": "2028-05-22",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 76,
+        "start": "2028-05-29",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 77,
+        "start": "2028-06-05",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 78,
+        "start": "2028-06-12",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 79,
+        "start": "2028-06-19",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      },
+      {
+        "n": 80,
+        "start": "2028-06-26",
+        "type": "Normal",
+        "planned": 13,
+        "dsa": null,
+        "domain": null,
+        "project": null,
+        "fund": null,
+        "college": null,
+        "hockey": null,
+        "social": null,
+        "sleep": null,
+        "win": "",
+        "blocker": "",
+        "next3": ""
+      }
+    ],
+    "milestones": [
+      {
+        "id": "G01",
+        "date": "2027-01-10",
+        "title": "Break sprint gate",
+        "evidence": "~50 problems logged; Git and C++ STL fluent; Codeforces baseline recorded",
+        "ifMissed": "Carry only DSA forward; drop Python extras",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G02",
+        "date": "2027-01-31",
+        "title": "Foundation underway",
+        "evidence": "DSA routine running; Python, Git and SQL basics; linked lists/stacks done",
+        "ifMissed": "Cut optional learning; keep DSA and coursework",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G03",
+        "date": "2027-02-28",
+        "title": "Core coding foundation",
+        "evidence": "Trees/heaps comfortable; ~120 problems; 30 SQL queries; Project 1 CRUD working",
+        "ifMissed": "Finish only the core app; revise weak DSA",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G04",
+        "date": "2027-03-31",
+        "title": "Exploration underway",
+        "evidence": "Graphs started; ML sprint write-up done; Resume v0 drafted",
+        "ifMissed": "Extend by one week at most",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G05",
+        "date": "2027-04-25",
+        "title": "Samplers complete",
+        "evidence": "ML, quant and cyber write-ups done; ~190 problems; scorecard filled",
+        "ifMissed": "Choose the track you can commit to for 8-10 weeks",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G06",
+        "date": "2027-04-30",
+        "title": "Track chosen; Project 1 live",
+        "evidence": "Decision recorded in Track Decision; Project 1 deployed with README and tests",
+        "ifMissed": "Extend Project 1 into May's light weeks; keep the decision date",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G07",
+        "date": "2027-05-31",
+        "title": "Interview base ready",
+        "evidence": "3 timed OA mocks reviewed; OS/DBMS/OOP revised; ~215 problems",
+        "ifMissed": "Prioritise interviews over new frameworks",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G08",
+        "date": "2027-06-25",
+        "title": "SI application pack ready",
+        "evidence": "Resume reviewed; repos polished; Project 2 demo; 2 mocks with feedback",
+        "ifMissed": "Fix resume and project gaps first",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G09",
+        "date": "2027-07-01",
+        "title": "SI applications begin (planning target)",
+        "evidence": "Official notices checked; eligible applications submitted",
+        "ifMissed": "Follow official dates; update Applications",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G10",
+        "date": "2027-12-31",
+        "title": "College-side opportunities review",
+        "evidence": "All Jul-Dec opportunities tracked; feedback logged",
+        "ifMissed": "Use feedback to plan Jan-Mar revision",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G11",
+        "date": "2028-02-28",
+        "title": "March SI cycle readiness",
+        "evidence": "Resume refreshed; DSA revision done; mocks steady",
+        "ifMissed": "Focus on the weakest interview area; verify official schedule",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G12",
+        "date": "2028-03-31",
+        "title": "SI cycle review",
+        "evidence": "Applications and interviews tracked; outcomes logged",
+        "ifMissed": "Continue off-campus or faculty alternatives",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G13",
+        "date": "2028-06-30",
+        "title": "Placement readiness",
+        "evidence": "Company shortlist; role-tailored resumes; mock and OA readiness",
+        "ifMissed": "Prioritise target role families",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      },
+      {
+        "id": "G14",
+        "date": "2028-07-01",
+        "title": "Full-time applications begin (planning target)",
+        "evidence": "Official process checked; applications tracked",
+        "ifMissed": "Follow the official campus calendar",
+        "status": "Not started",
+        "achieved": "",
+        "notes": ""
+      }
+    ],
+    "projects": [
+      {
+        "id": "P01",
+        "project": "Project 1: Backend app",
+        "milestone": "Problem statement + written requirements",
+        "date": "2027-01-31",
+        "status": "Not started",
+        "est": 4,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P02",
+        "project": "Project 1: Backend app",
+        "milestone": "Database schema designed (PostgreSQL)",
+        "date": "2027-02-07",
+        "status": "Not started",
+        "est": 3,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P03",
+        "project": "Project 1: Backend app",
+        "milestone": "CRUD working end to end (Django)",
+        "date": "2027-02-28",
+        "status": "Not started",
+        "est": 10,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P04",
+        "project": "Project 1: Backend app",
+        "milestone": "Authentication + permissions",
+        "date": "2027-03-31",
+        "status": "Not started",
+        "est": 6,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P05",
+        "project": "Project 1: Backend app",
+        "milestone": "REST API with validation",
+        "date": "2027-04-12",
+        "status": "Not started",
+        "est": 8,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P06",
+        "project": "Project 1: Backend app",
+        "milestone": "Tests for core flows",
+        "date": "2027-04-22",
+        "status": "Not started",
+        "est": 6,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P07",
+        "project": "Project 1: Backend app",
+        "milestone": "README + deployment + short demo",
+        "date": "2027-04-30",
+        "status": "Not started",
+        "est": 6,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P08",
+        "project": "Project 2: Track project",
+        "milestone": "Scope and design written (after track choice)",
+        "date": "2027-05-07",
+        "status": "Not started",
+        "est": 4,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P09",
+        "project": "Project 2: Track project",
+        "milestone": "Repo set up; data/environment ready",
+        "date": "2027-05-17",
+        "status": "Not started",
+        "est": 4,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P10",
+        "project": "Project 2: Track project",
+        "milestone": "Core implementation working",
+        "date": "2027-06-05",
+        "status": "Not started",
+        "est": 12,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P11",
+        "project": "Project 2: Track project",
+        "milestone": "Evaluation / analysis / hardening done",
+        "date": "2027-06-10",
+        "status": "Not started",
+        "est": 6,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P12",
+        "project": "Project 2: Track project",
+        "milestone": "README with limitations + demo",
+        "date": "2027-06-15",
+        "status": "Not started",
+        "est": 4,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P13",
+        "project": "Project 2: Track project",
+        "milestone": "Senior or mentor review done",
+        "date": "2027-06-22",
+        "status": "Not started",
+        "est": 2,
+        "evidence": "",
+        "notes": ""
+      },
+      {
+        "id": "P14",
+        "project": "Project 2 ideas by track: ML/GenAI = retrieval (RAG) demo with measured retrieval quality; Quant = research notebook with an honest backtest and limitations; Cyber = hardened Project 1 with threat model and a fixed-vulnerability write-up.",
+        "milestone": "",
+        "date": "",
+        "status": "Not started",
+        "est": 0,
+        "evidence": "",
+        "notes": ""
+      }
+    ],
+    "sprints": [
+      {
+        "track": "ML/GenAI",
+        "dates": "22 Mar - 3 Apr 2027",
+        "learn": "Train/test split, cross-validation, overfitting, leakage (scikit-learn tutorials or Ng course 1)",
+        "build": "Baseline model on a Kaggle tabular dataset with metrics and error analysis",
+        "ask": "Did I enjoy working out why the model failed?",
+        "status": "Not started",
+        "reflection": false
+      },
+      {
+        "track": "Quant",
+        "dates": "4 - 15 Apr 2027",
+        "learn": "5 probability puzzles a day; expected-value thinking (Zhou's quant guide or Heard on the Street)",
+        "build": "A simple hypothesis test on public market data with limits written down",
+        "ask": "Do I enjoy timed puzzles, and does being wrong fast bother me?",
+        "status": "Not started",
+        "reflection": false
+      },
+      {
+        "track": "Cyber",
+        "dates": "16 - 25 Apr 2027",
+        "learn": "PortSwigger web security labs, OWASP Top 10, OverTheWire Bandit (legal labs only)",
+        "build": "Write-up of one vulnerability and its fix",
+        "ask": "Do I enjoy reasoning about how a system could break?",
+        "status": "Not started",
+        "reflection": false
+      }
+    ],
+    "scorecard": {
+      "criteria": [
+        {
+          "name": "Enjoyment",
+          "weight": 0.35,
+          "how": "Did I keep going past the planned hours? Did it feel like curiosity, not duty?",
+          "scores": {
+            "ML": 0,
+            "Quant": 0,
+            "Cyber": 0
+          }
+        },
+        {
+          "name": "Aptitude",
+          "weight": 0.25,
+          "how": "How good was my sprint result, honestly? Use the write-up and any feedback.",
+          "scores": {
+            "ML": 0,
+            "Quant": 0,
+            "Cyber": 0
+          }
+        },
+        {
+          "name": "Role availability",
+          "weight": 0.25,
+          "how": "How many roles in this area did BITS students get in past SI/placement cycles? Ask seniors.",
+          "scores": {
+            "ML": 0,
+            "Quant": 0,
+            "Cyber": 0
+          }
+        },
+        {
+          "name": "Fit with my foundation",
+          "weight": 0.15,
+          "how": "How well does it build on Project 1, DSA and the courses I'm already taking?",
+          "scores": {
+            "ML": 0,
+            "Quant": 0,
+            "Cyber": 0
+          }
+        }
+      ],
+      "decision": "",
+      "decided": "",
+      "reflection": ""
+    },
+    "resources": [
+      {
+        "area": "DSA",
+        "name": "NeetCode roadmap",
+        "link": "neetcode.io",
+        "use": "Pattern-by-pattern problem list",
+        "status": "To use"
+      },
+      {
+        "area": "DSA",
+        "name": "Striver's DSA sheet",
+        "link": "takeuforward.org",
+        "use": "Topic-wise list with explanations",
+        "status": "To use"
+      },
+      {
+        "area": "DSA",
+        "name": "CSES Problem Set",
+        "link": "cses.fi/problemset",
+        "use": "Graphs, DP and classic problems",
+        "status": "To use"
+      },
+      {
+        "area": "DSA",
+        "name": "Codeforces",
+        "link": "codeforces.com",
+        "use": "Contests and upsolving",
+        "status": "To use"
+      },
+      {
+        "area": "DSA",
+        "name": "LeetCode",
+        "link": "leetcode.com",
+        "use": "Interview-style practice and contests",
+        "status": "To use"
+      },
+      {
+        "area": "Probability",
+        "name": "Harvard Stat 110 (Blitzstein)",
+        "link": "projects.iq.harvard.edu/stat110",
+        "use": "Lectures and problem sets",
+        "status": "To use"
+      },
+      {
+        "area": "SQL",
+        "name": "SQLBolt",
+        "link": "sqlbolt.com",
+        "use": "Interactive SQL lessons",
+        "status": "To use"
+      },
+      {
+        "area": "SQL",
+        "name": "PostgreSQL Exercises",
+        "link": "pgexercises.com",
+        "use": "30-40 practice queries",
+        "status": "To use"
+      },
+      {
+        "area": "OS",
+        "name": "Operating Systems: Three Easy Pieces",
+        "link": "pages.cs.wisc.edu/~remzi/OSTEP",
+        "use": "Free OS textbook",
+        "status": "To use"
+      },
+      {
+        "area": "Backend",
+        "name": "Django documentation tutorial",
+        "link": "docs.djangoproject.com",
+        "use": "Project 1",
+        "status": "To use"
+      },
+      {
+        "area": "ML",
+        "name": "scikit-learn tutorials",
+        "link": "scikit-learn.org/stable/tutorial",
+        "use": "ML sprint",
+        "status": "To use"
+      },
+      {
+        "area": "ML",
+        "name": "Kaggle datasets",
+        "link": "kaggle.com/datasets",
+        "use": "ML sprint data",
+        "status": "To use"
+      },
+      {
+        "area": "Quant",
+        "name": "A Practical Guide to Quantitative Finance Interviews (Zhou)",
+        "link": "Book",
+        "use": "Quant sprint puzzles",
+        "status": "To use"
+      },
+      {
+        "area": "Cyber",
+        "name": "PortSwigger Web Security Academy",
+        "link": "portswigger.net/web-security",
+        "use": "Free legal web-security labs",
+        "status": "To use"
+      },
+      {
+        "area": "Cyber",
+        "name": "OverTheWire Bandit",
+        "link": "overthewire.org/wargames/bandit",
+        "use": "Linux and shell basics",
+        "status": "To use"
+      },
+      {
+        "area": "Cyber",
+        "name": "OWASP Top 10",
+        "link": "owasp.org/www-project-top-ten",
+        "use": "Common web vulnerabilities",
+        "status": "To use"
+      }
+    ],
+    "lists": {
+      "Status": [
+        "Not started",
+        "In progress",
+        "Needs revision",
+        "Done",
+        "Paused"
+      ],
+      "Priority": [
+        "Must",
+        "Should",
+        "After track"
+      ],
+      "Pattern": [
+        "Arrays/Strings",
+        "Binary Search",
+        "Two Pointers/Sliding Window",
+        "Hashing",
+        "Linked List",
+        "Stack/Queue",
+        "Trees/BST",
+        "Heaps/Tries",
+        "Graphs",
+        "DP",
+        "Greedy",
+        "Math/Bit",
+        "Other"
+      ],
+      "Difficulty": [
+        "Easy",
+        "Medium",
+        "Hard"
+      ],
+      "Result": [
+        "Solved alone",
+        "Solved with hint",
+        "Saw solution",
+        "Unsolved"
+      ],
+      "Stage": [
+        "Shortlisted",
+        "Applied",
+        "OA",
+        "Interview",
+        "Offer",
+        "Accepted",
+        "Rejected",
+        "Withdrawn"
+      ],
+      "Track": [
+        "SDE",
+        "ML/GenAI",
+        "Quant",
+        "Cyber",
+        "Other"
+      ],
+      "Source": [
+        "Campus",
+        "Off-campus portal",
+        "Referral",
+        "Other"
+      ],
+      "Mock type": [
+        "OA mock",
+        "Coding interview",
+        "CS fundamentals",
+        "Project deep-dive",
+        "Behavioural/HR",
+        "Quant/Probability",
+        "Contest"
+      ],
+      "Week type": [
+        "Break",
+        "Normal",
+        "Exam"
+      ],
+      "Project status": [
+        "Not started",
+        "In progress",
+        "Done",
+        "Blocked"
+      ],
+      "Yes/No": [
+        "Y",
+        "N"
+      ],
+      "Assessment": [
+        "Quiz",
+        "Assignment",
+        "Midsem",
+        "Compre",
+        "Lab",
+        "Viva",
+        "Project"
+      ],
+      "Risk": [
+        "Low",
+        "Medium",
+        "High"
+      ]
+    },
+    "pace": [
+      {
+        "date": "2026-12-21",
+        "target": 0,
+        "note": "Plan start"
+      },
+      {
+        "date": "2027-01-10",
+        "target": 50,
+        "note": "End of break sprint"
+      },
+      {
+        "date": "2027-02-28",
+        "target": 120,
+        "note": "Trees and heaps done"
+      },
+      {
+        "date": "2027-03-21",
+        "target": 135,
+        "note": "Midsem light weeks"
+      },
+      {
+        "date": "2027-04-25",
+        "target": 190,
+        "note": "Graphs done, DP started"
+      },
+      {
+        "date": "2027-05-31",
+        "target": 215,
+        "note": "Compre light weeks"
+      },
+      {
+        "date": "2027-06-30",
+        "target": 280,
+        "note": "SI-ready"
+      }
+    ],
+    "patternTargets": {
+      "Arrays/Strings": 35,
+      "Binary Search": 20,
+      "Two Pointers/Sliding Window": 25,
+      "Hashing": 25,
+      "Linked List": 12,
+      "Stack/Queue": 15,
+      "Trees/BST": 30,
+      "Heaps/Tries": 15,
+      "Graphs": 35,
+      "DP": 40,
+      "Greedy": 15,
+      "Math/Bit": 10
+    },
+    "dsa": [],
+    "mocks": [],
+    "courses": [],
+    "assessments": [],
+    "applications": [],
+    "settings": {
+      "dayEnd": "23:00",
+      "morningPopup": true,
+      "eveningPopup": true,
+      "eveningLeadMin": 60,
+      "name": ""
+    }
+  };
+
+  // js/store.js
+  var KEY = "si-tracker-state-v1";
+  var STORAGE_KEY = KEY;
+  var PREV = "si-tracker-state-prev";
+  var REQUIRED = ["roadmap", "weeks", "milestones"];
+  var ARRAYS = ["roadmap", "weeks", "milestones", "dsa", "mocks", "projects", "courses", "assessments", "applications", "sprints", "resources", "pace"];
+  var OBJECTS = ["settings", "lists", "scorecard", "patternTargets", "meta"];
+  var clone = (o) => JSON.parse(JSON.stringify(o));
+  var defaults = () => ({ ...clone(seed_default), meta: { updatedAt: "" } });
+  var merge = (st) => {
+    const base = defaults();
+    for (const k of Object.keys(base)) if (!(k in st)) st[k] = base[k];
+    return st;
+  };
+  var ls = () => {
+    try {
+      return globalThis.localStorage;
+    } catch {
+      return null;
+    }
+  };
+  function load(storage = ls()) {
+    try {
+      const raw = storage && storage.getItem(KEY);
+      if (raw) return { state: merge(JSON.parse(raw)), storageOk: true };
+      return { state: defaults(), storageOk: !!storage && probe(storage) };
+    } catch {
+      return { state: defaults(), storageOk: false };
+    }
+  }
+  function probe(storage) {
+    try {
+      storage.setItem(KEY + "-probe", "1");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function save(state2, storage = ls()) {
+    try {
+      storage.setItem(KEY, JSON.stringify(state2));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  var exportJSON = (state2) => JSON.stringify({ app: "si-tracker", version: 1, exported: (/* @__PURE__ */ new Date()).toISOString(), ...state2 }, null, 1);
+  function importJSON(text) {
+    let o;
+    try {
+      o = JSON.parse(text);
+    } catch (e) {
+      return { ok: false, error: "That file is not valid JSON." };
+    }
+    if (!o || typeof o !== "object" || REQUIRED.some((k) => !Array.isArray(o[k]))) return { ok: false, error: "This does not look like a tracker backup (roadmap, weeks or milestones missing)." };
+    const bad = [...ARRAYS.filter((k) => k in o && !Array.isArray(o[k])), ...OBJECTS.filter((k) => k in o && (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])))];
+    if (bad.length) return { ok: false, error: `This backup has the wrong shape for: ${bad.join(", ")}.` };
+    delete o.app;
+    delete o.version;
+    delete o.exported;
+    return { ok: true, state: merge(o) };
+  }
+  var uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+  var reset = (storage = ls()) => {
+    try {
+      storage.setItem(KEY, JSON.stringify(defaults()));
+    } catch {
+    }
+    return defaults();
+  };
+  function savePrev(state2, storage = ls()) {
+    try {
+      storage.setItem(PREV, JSON.stringify(state2));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function loadPrev(storage = ls()) {
+    try {
+      const r = storage && storage.getItem(PREV);
+      return r ? merge(JSON.parse(r)) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // js/router.js
+  var views = [];
+  var onChange = () => {
+  };
+  var register = (name, label, render13) => views.push({ name, label, render: render13 });
+  var list = () => views;
+  var current = () => {
+    const n = (location.hash || "").replace(/^#\/?/, "").split("?")[0];
+    return views.find((v) => v.name === n) || views[0];
+  };
+  var go = (name) => {
+    if (location.hash === "#" + name) onChange();
+    else location.hash = "#" + name;
+  };
+  var subscribe = (fn) => {
+    onChange = fn;
+    window.addEventListener("hashchange", () => onChange());
+  };
+
+  // js/ui.js
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === false || v == null) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "value") el.value = v;
+      else if (v === true) el.setAttribute(k, "");
+      else el.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return el;
+  }
+  var badge = (f) => f ? h("span", { class: "badge " + f.split(" ")[0] }, f) : "";
+  function field(label, input2) {
+    return h("label", { class: "field" }, h("span", {}, label), input2);
+  }
+  function select(options, value, onchange, attrs = {}) {
+    return h("select", { ...attrs, onchange: (e) => onchange(e.target.value) }, options.map((o) => h("option", { value: o, selected: o === value }, o || "(none)")));
+  }
+  function input(type, value, onchange, attrs = {}) {
+    const ev = type === "checkbox" ? "change" : "change";
+    return h("input", {
+      ...attrs,
+      type,
+      value: type === "checkbox" ? void 0 : value ?? "",
+      checked: type === "checkbox" ? !!value : void 0,
+      ["on" + ev]: (e) => onchange(type === "checkbox" ? e.target.checked : type === "number" ? e.target.value === "" ? null : Number(e.target.value) : e.target.value)
+    });
+  }
+  function textarea(value, onchange, attrs = {}) {
+    return h("textarea", { ...attrs, onchange: (e) => onchange(e.target.value) }, value ?? "");
+  }
+  function modal(title, fields, initial = {}, okLabel = "Save") {
+    return new Promise((resolve) => {
+      const vals = { ...initial };
+      const dlg = h("dialog", {}, h("h2", {}, title));
+      const grid = h("div", { class: "form-grid" });
+      for (const f of fields) {
+        let ctl;
+        if (f.type === "select") ctl = select(f.options, vals[f.key] ?? f.options[0], (v) => {
+          vals[f.key] = v;
+        });
+        else if (f.type === "textarea") ctl = textarea(vals[f.key], (v) => {
+          vals[f.key] = v;
+        });
+        else ctl = input(f.type || "text", vals[f.key], (v) => {
+          vals[f.key] = v;
+        }, f.attrs || {});
+        if (f.type === "select" && vals[f.key] === void 0) vals[f.key] = f.options[0];
+        const lab = field(f.label, ctl);
+        if (f.wide || f.type === "textarea") lab.style.gridColumn = "1 / -1";
+        grid.append(lab);
+      }
+      const done = (v) => {
+        dlg.close();
+        dlg.remove();
+        resolve(v);
+      };
+      dlg.append(grid, h("div", { class: "actions" }, h("button", { class: "btn quiet", type: "button", onclick: () => done(null) }, "Cancel"), h("button", { class: "btn primary", type: "button", onclick: () => {
+        document.activeElement && document.activeElement.blur();
+        done(vals);
+      } }, okLabel)));
+      dlg.addEventListener("cancel", () => done(null));
+      document.body.append(dlg);
+      dlg.showModal();
+    });
+  }
+  var confirmBox = (msg) => modal(msg, [], {}, "Confirm").then((v) => v !== null);
+  function choice(title, message, labels) {
+    return new Promise((resolve) => {
+      const dlg = h("dialog", {}, h("h2", {}, title), h("p", { class: "muted" }, message));
+      const done = (v) => {
+        dlg.close();
+        dlg.remove();
+        resolve(v);
+      };
+      dlg.append(h("div", { class: "actions" }, labels.map((l, i) => h("button", { class: "btn" + (i === 0 ? " primary" : ""), type: "button", onclick: () => done(i) }, l))));
+      dlg.addEventListener("cancel", () => done(null));
+      document.body.append(dlg);
+      dlg.showModal();
+    });
+  }
+
+  // js/dates.js
+  var pad = (n) => String(n).padStart(2, "0");
+  var fmt = (dt) => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  var parse = (iso) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d, 12);
+  };
+  var today = () => fmt(/* @__PURE__ */ new Date());
+  var addDays = (iso, n) => {
+    const dt = parse(iso);
+    dt.setDate(dt.getDate() + n);
+    return fmt(dt);
+  };
+  var diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var pretty = (iso) => {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${d} ${MON[m - 1]} ${y}`;
+  };
+  var prettyShort = (iso) => {
+    if (!iso) return "";
+    const [, m, d] = iso.split("-").map(Number);
+    return `${d} ${MON[m - 1]}`;
+  };
+
+  // js/logic.js
+  var DUE_SOON_DAYS = 14;
+  function flag(item, today2) {
+    if (item.status === "Done") return "Done";
+    if (!item.due) return "";
+    const left = diffDays(today2, item.due);
+    if (left < 0) return "Overdue";
+    return left <= DUE_SOON_DAYS ? "Due soon" : "Upcoming";
+  }
+  var revisitDates = (date) => [addDays(date, 7), addDays(date, 30)];
+  var dsaDueRevisits = (dsa, today2) => dsa.filter((p) => p.date && !p.revisited && revisitDates(p.date)[0] <= today2);
+  var hoursLogged = (w) => ["dsa", "domain", "project", "fund"].reduce((a, k) => a + (Number(w[k]) || 0), 0);
+  var hasLog = (w) => ["dsa", "domain", "project", "fund"].some((k) => w[k] !== null && w[k] !== void 0 && w[k] !== "");
+  function adherence(weeks) {
+    const logged = weeks.filter(hasLog);
+    if (!logged.length) return null;
+    const planned = logged.reduce((a, w) => a + (Number(w.planned) || 0), 0);
+    return planned ? logged.reduce((a, w) => a + hoursLogged(w), 0) / planned : null;
+  }
+  function currentWeek(weeks, today2) {
+    return weeks.find((w) => today2 >= w.start && today2 <= addDays(w.start, 6)) || null;
+  }
+  function weekTypeFor(weeks, assessments, today2) {
+    const cur = currentWeek(weeks, today2);
+    const near = assessments.filter((a) => a.date && a.status !== "Done" && diffDays(today2, a.date) >= 0 && diffDays(today2, a.date) <= 14);
+    const suggested = near.length ? "Exam" : cur ? cur.type : null;
+    return { current: cur ? cur.type : null, suggested, reason: near.length ? `${near[0].course || "An assessment"} ${near[0].type || ""} in ${diffDays(today2, near[0].date)} days` : "" };
+  }
+  function paceTarget(today2, pace) {
+    if (!pace.length) return 0;
+    const pts = [...pace].sort((a, b) => a.date.localeCompare(b.date));
+    if (today2 <= pts[0].date) return pts[0].target;
+    const last = pts[pts.length - 1];
+    if (today2 >= last.date) return last.target;
+    for (let i = 1; i < pts.length; i++) {
+      if (today2 <= pts[i].date) {
+        const a = pts[i - 1], b = pts[i];
+        return Math.round(a.target + (b.target - a.target) * diffDays(a.date, today2) / diffDays(a.date, b.date));
+      }
+    }
+    return last.target;
+  }
+  function scorecard(criteria) {
+    const tracks = ["ML", "Quant", "Cyber"];
+    const weighted = {};
+    for (const t of tracks) weighted[t] = Math.round(criteria.reduce((a, c) => a + c.weight * (Number(c.scores[t]) || 0), 0) * 100) / 100;
+    const max = Math.max(...Object.values(weighted));
+    const rank = {};
+    for (const t of tracks) rank[t] = max === 0 ? null : 1 + tracks.filter((u) => weighted[u] > weighted[t]).length;
+    const leaders = max === 0 ? [] : tracks.filter((t) => weighted[t] === max);
+    return { weighted, rank, leader: leaders.length ? leaders[0] : null, tie: leaders.length > 1, weightSum: Math.round(criteria.reduce((a, c) => a + c.weight, 0) * 100) / 100 };
+  }
+  function todayBrief(state2, today2) {
+    const { weeks } = state2;
+    const start = weeks.length ? weeks[0].start : today2;
+    const end = weeks.length ? addDays(weeks[weeks.length - 1].start, 6) : today2;
+    const phase = today2 < start ? "before" : today2 > end ? "after" : "during";
+    const items = [];
+    const push = (kind, title, sub, date, view, id) => items.push({ kind, title, sub, date, view, id });
+    const dueList = [
+      ...state2.roadmap.filter((r) => r.status !== "Done" && r.deadline).map((r) => ({ title: r.topic, sub: "Roadmap \xB7 " + r.area, date: r.deadline, view: "roadmap", id: r.id })),
+      ...state2.milestones.filter((m) => m.status !== "Done" && m.date).map((m) => ({ title: m.title, sub: "Review gate", date: m.date, view: "milestones", id: m.id })),
+      ...state2.projects.filter((p) => p.status !== "Done" && p.date).map((p) => ({ title: p.milestone, sub: p.project, date: p.date, view: "projects", id: p.id })),
+      ...state2.assessments.filter((a) => a.status !== "Done" && a.date).map((a) => ({ title: `${a.course} ${a.type}`, sub: "Academic", date: a.date, view: "academic", id: a.id })),
+      ...state2.applications.filter((a) => !["Rejected", "Withdrawn", "Accepted", "Offer"].includes(a.stage) && a.deadline).map((a) => ({ title: `${a.company}: ${a.role}`, sub: "Application deadline", date: a.deadline, view: "applications", id: a.id })),
+      ...state2.applications.filter((a) => a.followup && !["Rejected", "Withdrawn", "Accepted"].includes(a.stage)).map((a) => ({ title: `Follow up: ${a.company}`, sub: "Application", date: a.followup, view: "applications", id: a.id }))
+    ].sort((a, b) => a.date.localeCompare(b.date));
+    dueList.filter((d) => d.date < today2).forEach((d) => push("overdue", d.title, `${d.sub} \xB7 ${diffDays(d.date, today2)}d overdue`, d.date, d.view, d.id));
+    dueList.filter((d) => d.date >= today2 && diffDays(today2, d.date) <= 3).forEach((d) => push("soon", d.title, `${d.sub} \xB7 ${diffDays(today2, d.date) === 0 ? "today" : "in " + diffDays(today2, d.date) + "d"}`, d.date, d.view, d.id));
+    dsaDueRevisits(state2.dsa, today2).forEach((p) => push("revisit", p.problem || "DSA problem", `Revisit \xB7 solved ${p.date}`, revisitDates(p.date)[0], "dsa", p.id));
+    state2.mocks.filter((m) => m.followup === "N" || m.followup === false).forEach((m) => push("followup", `${m.type} follow-up`, m.company || "", m.date, "mocks", m.id));
+    if (phase === "during") state2.roadmap.filter((r) => r.status !== "Done" && r.start <= today2 && r.deadline >= today2).forEach((r) => push("active", r.topic, `${r.area} \xB7 ${r.status} \xB7 ${r.progress}%`, r.deadline, "roadmap", r.id));
+    const wk = currentWeek(weeks, today2);
+    const logged = wk ? hoursLogged(wk) : 0;
+    const nextGate = state2.milestones.filter((m) => m.status !== "Done" && m.date >= today2).sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+    const nextAssess = state2.assessments.filter((a) => a.status !== "Done" && a.date >= today2).sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+    const pace = paceTarget(today2, state2.pace);
+    const solved = state2.dsa.length;
+    return {
+      phase,
+      items,
+      week: wk,
+      weekType: weekTypeFor(weeks, state2.assessments, today2),
+      stats: {
+        weekPlanned: wk ? wk.planned : 0,
+        weekLogged: logged,
+        adherence: adherence(weeks),
+        dsaSolved: solved,
+        dsaTarget: pace,
+        dsaDelta: solved - pace,
+        nextGate,
+        nextGateDays: nextGate ? diffDays(today2, nextGate.date) : null,
+        nextAssess,
+        daysToPlan: phase === "before" ? diffDays(today2, start) : null,
+        revisitsDue: dsaDueRevisits(state2.dsa, today2).length,
+        topicsDone: state2.roadmap.filter((r) => r.status === "Done").length,
+        topicsTotal: state2.roadmap.length
+      }
+    };
+  }
+
+  // js/nav-badge.js
+  var dueCount = (state2, today2) => todayBrief(state2, today2).items.filter((i) => i.kind === "overdue").length;
+
+  // js/views/today.js
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var longDate = (iso) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${DAYS[new Date(y, m - 1, d, 12).getDay()]} ${d} ${MONTHS[m - 1]}`;
+  };
+  var plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  function headline(b, today2) {
+    const o = b.items.filter((i) => i.kind === "overdue").length, s = b.items.filter((i) => i.kind === "soon").length;
+    if (b.phase === "before") return h("p", {}, "The plan starts in ", h("b", {}, plural(b.stats.daysToPlan, "day")), " on Monday 21 Dec. Use the time to enter your real exam dates and start Git and C++.");
+    if (b.phase === "after") return h("p", {}, "The plan window has ended. Review the outcomes and carry on with applications.");
+    const bits = [];
+    if (o) bits.push(h("b", {}, plural(o, "item") + " overdue"));
+    if (s) bits.push(h("b", {}, plural(s, "item") + " due in the next 3 days"));
+    if (b.stats.revisitsDue) bits.push(h("b", {}, plural(b.stats.revisitsDue, "problem") + " to revisit"));
+    return h("p", {}, bits.length ? bits.flatMap((x, i) => [i ? i === bits.length - 1 ? ", and " : ", " : "You have ", x]) : "Nothing is overdue or due in the next 3 days.", bits.length ? "." : "");
+  }
+  function runway(ctx2, b) {
+    const { state: state2 } = ctx2, today2 = ctx2.today();
+    const weeks = state2.weeks;
+    const strip = h("div", { class: "strip", role: "img", "aria-label": "All 80 weeks of the plan" });
+    const idxOf = (date) => weeks.findIndex((w) => date >= w.start && date < w.start.slice(0, 0) + (/* @__PURE__ */ new Date(0), nextMon(w.start)));
+    const nextMon = (s) => {
+      const d = /* @__PURE__ */ new Date(s + "T12:00:00");
+      d.setDate(d.getDate() + 7);
+      return d.toISOString().slice(0, 10);
+    };
+    const cols = window.matchMedia("(max-width: 820px)").matches ? 40 : 80;
+    weeks.forEach((w, i) => {
+      const past = nextMon(w.start) <= today2 || false;
+      const now = b.week && b.week.n === w.n;
+      const cell = h("div", { class: `wk ${w.type.toLowerCase()} ${past || now ? "past" : ""} ${now ? "now" : ""}`, title: `Week ${w.n}, from ${pretty(w.start)}. ${w.type}, ${w.planned} h planned${hoursLogged(w) ? ", " + hoursLogged(w) + " h logged" : ""}` });
+      if (hoursLogged(w)) cell.append(h("div", { class: "fill", style: `height:${Math.min(100, hoursLogged(w) / (w.planned || 1) * 100)}%` }));
+      strip.append(cell);
+      if (now && cols === 80) strip.append(h("span", { class: "here", style: `left:${(i + 0.5) / 80 * 100}%` }, "You are here"));
+    });
+    if (cols === 80) {
+      state2.milestones.forEach((m) => {
+        const i = weeks.findIndex((w) => m.date >= w.start && m.date < nextMon(w.start));
+        if (i < 0) return;
+        const late = flag({ status: m.status, due: m.date }, today2) === "Overdue";
+        strip.append(h("i", { class: `gate strip-gates ${m.status === "Done" ? "done" : late ? "late" : ""}`, style: `left:calc(${(i + 0.5) / 80 * 100}% )`, title: `${m.title}, ${pretty(m.date)}` }));
+      });
+    }
+    return h(
+      "section",
+      { class: "runway" },
+      h(
+        "div",
+        { class: "runway-head" },
+        h("h2", {}, "Your 80 weeks"),
+        h("div", { class: "legend" }, [["Break", "#8a6a2c"], ["Normal", "var(--s3)"], ["Exam", "#3d476b"], ["Hours logged", "var(--done)"], ["Review gate", "var(--accent)"]].map(([t, c]) => h("span", { style: `--c:${c}` }, t)))
+      ),
+      strip,
+      h("div", { class: "axis" }, h("span", {}, pretty(weeks[0].start)), h("span", {}, pretty(weeks[Math.floor(weeks.length / 2)].start)), h("span", {}, pretty(weeks[weeks.length - 1].start)))
+    );
+  }
+  function fact(k, v, small, note, cls = "", meter) {
+    return h(
+      "div",
+      { class: "fact" },
+      h("div", { class: "k" }, k),
+      h("div", { class: "v" }, v, small ? h("small", {}, small) : ""),
+      meter != null ? h("div", { class: "meter" }, h("i", { style: `width:${Math.max(0, Math.min(100, meter))}%` })) : "",
+      note ? h("div", { class: `n ${cls}` }, note) : ""
+    );
+  }
+  function render(root, ctx2) {
+    const today2 = ctx2.today(), b = todayBrief(ctx2.state, today2), st = b.stats;
+    root.append(h("header", { class: "hero" }, h("h1", {}, longDate(today2)), headline(b, today2)));
+    if (b.weekType.suggested === "Exam" && b.weekType.current !== "Exam")
+      root.append(h("div", { class: "suggest" }, h("b", {}, "Switch to an Exam week. "), b.weekType.reason + ". Plan 5 to 6 hours and keep only 3 to 4 DSA problems."));
+    root.append(runway(ctx2, b));
+    const kindLabel = { overdue: "Overdue", soon: "Due soon", revisit: "Revisit", followup: "Follow up", active: "In this window" };
+    const SHOW = 8, all = ctx2.showAll, items = all ? b.items : b.items.slice(0, SHOW);
+    const list2 = items.length ? h("ul", { class: "todo" }, items.map((i) => h(
+      "li",
+      { class: i.kind, tabindex: 0, onclick: () => ctx2.go(i.view), onkeydown: (e) => e.key === "Enter" && ctx2.go(i.view) },
+      h("span", { class: "bar" }),
+      h("div", {}, h("div", { class: "t" }, i.title), h("div", { class: "s" }, i.kind === "overdue" ? "" : h("span", {}, kindLabel[i.kind]), ...i.sub.split(" \xB7 ").map((p) => h("span", {}, p)))),
+      h("div", { class: "d" }, prettyShort(i.date))
+    ))) : h("div", { class: "empty" }, h("b", {}, "All clear. "), b.phase === "before" ? "Nothing is scheduled yet. Open the Roadmap to see what starts on 21 Dec." : "Log a problem or your hours to keep the streak going.");
+    const left = h(
+      "section",
+      {},
+      h("h2", { style: "font:600 15px var(--f-ui);margin-bottom:12px" }, "What needs you"),
+      list2,
+      b.items.length > SHOW ? h("button", { class: "btn quiet sm more", onclick: () => {
+        ctx2.showAll = !ctx2.showAll;
+        ctx2.commit();
+      } }, all ? "Show fewer" : `Show all ${b.items.length}`) : "",
+      h("div", { class: "quick" }, h("button", { class: "btn primary", onclick: () => ctx2.go("dsa") }, "Log a problem"), h("button", { class: "btn", onclick: () => ctx2.go("weekly") }, "Log this week"), h("button", { class: "btn", onclick: () => ctx2.go("roadmap") }, "Open roadmap"))
+    );
+    const gap = st.weekPlanned ? st.weekPlanned - st.weekLogged : 0;
+    const right = h(
+      "aside",
+      { class: "facts" },
+      fact("Career hours this week", st.weekLogged, `of ${st.weekPlanned || 0}`, b.week ? `${b.week.type} week` + (gap > 0 ? `, ${gap} to go` : "") : "No week yet", "", st.weekPlanned ? st.weekLogged / st.weekPlanned * 100 : 0),
+      fact("DSA problems", st.dsaSolved, `target ${st.dsaTarget} by today`, st.dsaDelta === 0 ? "On pace" : st.dsaDelta > 0 ? `${st.dsaDelta} ahead` : `${-st.dsaDelta} behind pace`, st.dsaDelta >= 0 ? "good" : "bad", st.dsaTarget ? st.dsaSolved / st.dsaTarget * 100 : 0),
+      fact("Next review gate", st.nextGate ? `${st.nextGateDays}` : "-", st.nextGate ? "days" : "", st.nextGate ? st.nextGate.title : "No gates left"),
+      fact("Topics done", st.topicsDone, `of ${st.topicsTotal}`, "", "", st.topicsDone / (st.topicsTotal || 1) * 100),
+      st.nextAssess ? fact("Next assessment", `${diffDays(today2, st.nextAssess.date)}`, "days", `${st.nextAssess.course} ${st.nextAssess.type}`) : ""
+    );
+    root.append(h("div", { class: "today-grid" }, left, right));
+  }
+
+  // js/views/_crud.js
+  function header(root, title, sub, actions) {
+    root.append(h(
+      "div",
+      { class: "row", style: "justify-content:space-between;align-items:flex-end;gap:16px" },
+      h("div", {}, h("h1", { class: "page-title" }, title), sub ? h("p", { class: "page-sub" }, sub) : ""),
+      actions ? h("div", { class: "row" }, actions) : ""
+    ));
+  }
+  var lst = (ctx2, name) => ctx2.state.lists[name] || [];
+  function listView(root, ctx2, cfg) {
+    const rows = ctx2.state[cfg.key];
+    ctx2.filters = ctx2.filters || {};
+    const fv = ctx2.filters[cfg.key] = ctx2.filters[cfg.key] || {};
+    const edit = async (row, isNew) => {
+      const v = await modal((isNew ? "Add " : "Edit ") + (cfg.noun || "item"), cfg.fields(ctx2), row);
+      if (!v) return;
+      ctx2.commit(() => {
+        if (isNew) rows.push({ id: uid(), ...v });
+        else Object.assign(row, v);
+      });
+    };
+    const del = async (row) => {
+      if (await confirmBox("Delete this " + (cfg.noun || "item") + "?")) ctx2.commit(() => {
+        const i = rows.indexOf(row);
+        if (i >= 0) rows.splice(i, 1);
+      });
+    };
+    header(root, cfg.title, cfg.sub, h("button", { class: "btn primary", onclick: () => cfg.add ? cfg.add(ctx2, edit) : edit(cfg.blank(ctx2), true) }, cfg.addLabel || "Add"));
+    if (cfg.intro) root.append(cfg.intro(ctx2));
+    if (cfg.filters) root.append(h("div", { class: "row", style: "margin-top:24px" }, cfg.filters(ctx2).map((f) => h("label", { class: "field", style: "min-width:150px" }, h("span", {}, f.label), select(["All", ...f.options], fv[f.label] || "All", (v) => {
+      fv[f.label] = v === "All" ? "" : v;
+      ctx2.commit();
+    })))));
+    const active = cfg.filters ? cfg.filters(ctx2).filter((f) => fv[f.label]) : [];
+    let shown = rows.filter((r) => active.every((f) => f.test(r, fv[f.label])));
+    if (cfg.sort) shown = [...shown].sort(cfg.sort);
+    if (!shown.length) {
+      root.append(h("div", { class: "empty", style: "margin-top:24px" }, cfg.empty || "Nothing here yet. Use the button above to add the first one."));
+      return;
+    }
+    const head = h("tr", {}, cfg.columns.map((c) => h("th", {}, c.label)), h("th", {}, ""));
+    const body = shown.map((r) => h(
+      "tr",
+      { class: cfg.rowClass ? cfg.rowClass(r, ctx2) : "" },
+      cfg.columns.map((c) => h("td", { class: c.cls || "" }, c.cell(r, ctx2))),
+      h("td", { style: "white-space:nowrap" }, h("button", { class: "btn quiet sm", onclick: () => edit(r, false) }, "Edit"), h("button", { class: "btn quiet sm", onclick: () => del(r) }, "Delete"))
+    ));
+    root.append(h("div", { class: "table-wrap", style: "margin-top:16px" }, h("table", {}, h("thead", {}, head), h("tbody", {}, body))));
+  }
+  var inlineSelect = (ctx2, row, key, options) => select(options, row[key], (v) => ctx2.commit(() => {
+    row[key] = v;
+  }), { style: "min-width:120px" });
+  var link = (url, text) => url ? h("a", { href: /^https?:/.test(url) ? url : "https://" + url, target: "_blank", rel: "noopener" }, text || url) : "";
+  var dim = (t) => h("span", { class: "muted" }, t);
+
+  // js/views/roadmap.js
+  function render2(root, ctx2) {
+    const today2 = ctx2.today(), S = ctx2.state;
+    listView(root, ctx2, {
+      key: "roadmap",
+      noun: "topic",
+      title: "Roadmap",
+      addLabel: "Add topic",
+      sub: "Every topic and deliverable. Update status and progress each Sunday. A topic is done only when you can explain it without notes and solve practice problems.",
+      sort: (a, b) => (a.start || "").localeCompare(b.start || "") || a.id.localeCompare(b.id),
+      filters: () => [
+        { label: "Phase", options: [...new Set(S.roadmap.map((r) => r.phase))], test: (r, v) => r.phase === v },
+        { label: "Area", options: [...new Set(S.roadmap.map((r) => r.area))], test: (r, v) => r.area === v },
+        { label: "Status", options: lst(ctx2, "Status"), test: (r, v) => r.status === v },
+        { label: "Flag", options: ["Overdue", "Due soon", "Upcoming", "Done"], test: (r, v) => flag({ status: r.status, due: r.deadline }, today2) === v }
+      ],
+      blank: () => ({ phase: S.roadmap.at(-1)?.phase || "", area: "", topic: "", done: "", how: "", start: today2, deadline: "", priority: "Must", est: 0, status: "Not started", progress: 0, spent: 0, notes: "" }),
+      fields: () => [
+        { key: "topic", label: "Topic or deliverable", wide: true },
+        { key: "phase", label: "Phase" },
+        { key: "area", label: "Area" },
+        { key: "start", label: "Start", type: "date" },
+        { key: "deadline", label: "Deadline", type: "date" },
+        { key: "priority", label: "Priority", type: "select", options: lst(ctx2, "Priority") },
+        { key: "status", label: "Status", type: "select", options: lst(ctx2, "Status") },
+        { key: "est", label: "Estimated hours", type: "number" },
+        { key: "spent", label: "Hours spent", type: "number" },
+        { key: "progress", label: "Progress %", type: "number", attrs: { min: 0, max: 100 } },
+        { key: "done", label: "Definition of done", type: "textarea" },
+        { key: "how", label: "How to learn it", type: "textarea" },
+        { key: "notes", label: "Evidence and notes", type: "textarea" }
+      ],
+      columns: [
+        { label: "Topic", cls: "wrap", cell: (r) => h("div", {}, h("div", { style: "font-weight:500" }, r.topic), h("div", { class: "muted", style: "font-size:13px" }, `${r.area} \xB7 ${r.phase}`), r.notes ? h("div", { class: "faint", style: "font-size:13px" }, r.notes) : "") },
+        { label: "Window", cls: "nowrap", cell: (r) => dim(`${prettyShort(r.start)} to ${prettyShort(r.deadline)}`) },
+        { label: "Status", cell: (r) => inlineSelect(ctx2, r, "status", lst(ctx2, "Status")) },
+        { label: "Progress %", cell: (r) => input("number", r.progress, (v) => ctx2.commit(() => {
+          r.progress = Math.max(0, Math.min(100, v || 0));
+          if (r.progress === 100) r.status = "Done";
+        }), { min: 0, max: 100, style: "width:76px" }) },
+        { label: "Hours", cell: (r) => dim(`${r.spent} / ${r.est}`) },
+        { label: "Flag", cell: (r) => badge(flag({ status: r.status, due: r.deadline }, today2)) }
+      ]
+    });
+  }
+
+  // js/views/dsa.js
+  var PLATFORMS = ["LeetCode", "Codeforces", "CSES", "GeeksforGeeks", "HackerRank", "Other"];
+  function render3(root, ctx2) {
+    const today2 = ctx2.today(), S = ctx2.state, d = S.dsa;
+    const solvedAlone = d.length ? Math.round(d.filter((p) => p.result === "Solved alone").length / d.length * 100) : null;
+    const last7 = d.filter((p) => diffDays(p.date, today2) >= 0 && diffDays(p.date, today2) <= 6).length;
+    const due = dsaDueRevisits(d, today2).length, target = paceTarget(today2, S.pace);
+    const avg = d.length && d.some((p) => p.time) ? Math.round(d.reduce((a, p) => a + (Number(p.time) || 0), 0) / d.filter((p) => p.time).length) : null;
+    const stat = (k, v) => h("div", { class: "fact" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v));
+    const tgt = S.patternTargets || {};
+    const intro = () => h(
+      "div",
+      {},
+      h("div", { class: "row", style: "gap:48px;margin-top:24px" }, stat("Logged", `${d.length}`), stat("Pace target today", `${target}`), stat("Last 7 days", `${last7}`), stat("Solved alone", solvedAlone === null ? "-" : solvedAlone + "%"), stat("Avg time", avg === null ? "-" : avg + " min"), stat("Revisits due", `${due}`)),
+      h("div", { class: "section" }, h("h2", {}, "Pattern coverage"), h(
+        "div",
+        { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px 32px" },
+        Object.entries(tgt).map(([p, n]) => {
+          const c = d.filter((x) => x.pattern === p).length;
+          return h("div", {}, h("div", { class: "row", style: "justify-content:space-between;font-size:14px;margin-bottom:6px" }, h("span", {}, p), dim(`${c} / ${n}`)), h("div", { class: "meter " + (c >= n ? "done" : "") }, h("i", { style: `width:${Math.min(100, c / n * 100)}%` })));
+        })
+      ))
+    );
+    listView(root, ctx2, {
+      key: "dsa",
+      noun: "problem",
+      title: "DSA log",
+      addLabel: "Log a problem",
+      intro,
+      sub: "Log each problem the day you solve it. If you were stuck 25 minutes, read one hint only, and re-solve from scratch the next day. Revisits come back at 7 and 30 days.",
+      sort: (a, b) => b.date.localeCompare(a.date),
+      empty: "No problems logged yet. Log the first one right after you solve it, including the mistake you made.",
+      filters: () => [
+        { label: "Pattern", options: lst(ctx2, "Pattern"), test: (r, v) => r.pattern === v },
+        { label: "Result", options: lst(ctx2, "Result"), test: (r, v) => r.result === v },
+        { label: "Show", options: ["Revisit due"], test: (r) => dsaDueRevisits([r], today2).length === 1 }
+      ],
+      blank: () => ({ date: today2, platform: "LeetCode", problem: "", pattern: "Arrays/Strings", difficulty: "Easy", time: null, result: "Solved alone", insight: "", revisited: false, link: "" }),
+      fields: () => [
+        { key: "date", label: "Date", type: "date" },
+        { key: "platform", label: "Platform", type: "select", options: PLATFORMS },
+        { key: "problem", label: "Problem", wide: true },
+        { key: "pattern", label: "Pattern", type: "select", options: lst(ctx2, "Pattern") },
+        { key: "difficulty", label: "Difficulty", type: "select", options: lst(ctx2, "Difficulty") },
+        { key: "time", label: "Time (min)", type: "number" },
+        { key: "result", label: "Result", type: "select", options: lst(ctx2, "Result") },
+        { key: "insight", label: "Mistake or insight", type: "textarea" },
+        { key: "link", label: "Link", wide: true },
+        { key: "revisited", label: "Revisited?", type: "checkbox" }
+      ],
+      columns: [
+        { label: "Date", cell: (r) => dim(prettyShort(r.date)) },
+        { label: "Problem", cls: "wrap", cell: (r) => h("div", {}, h("div", { style: "font-weight:500" }, r.link ? link(r.link, r.problem) : r.problem), h("div", { class: "muted", style: "font-size:13px" }, `${r.platform} \xB7 ${r.pattern} \xB7 ${r.difficulty}`)) },
+        { label: "Time", cell: (r) => dim(r.time ? r.time + " min" : "") },
+        { label: "Result", cell: (r) => r.result },
+        { label: "Mistake or insight", cls: "wrap", cell: (r) => dim(r.insight) },
+        { label: "Revisit", cell: (r) => {
+          const [a, b] = revisitDates(r.date);
+          return r.revisited ? badge("Done") : h("span", { class: today2 >= a ? "" : "muted" }, today2 >= a ? badge("Overdue") : "", " ", prettyShort(a), " \xB7 ", prettyShort(b));
+        } },
+        { label: "Revisited", cell: (r) => h("input", { type: "checkbox", checked: !!r.revisited, "aria-label": "Revisited", onchange: (e) => ctx2.commit(() => {
+          r.revisited = e.target.checked;
+        }) }) }
+      ]
+    });
+  }
+
+  // js/views/weekly.js
+  function render4(root, ctx2) {
+    const S = ctx2.state, today2 = ctx2.today(), cur = currentWeek(S.weeks, today2);
+    const logged = S.weeks.filter((w) => hoursLogged(w) > 0), ad = adherence(S.weeks);
+    const sleeps = S.weeks.filter((w) => w.sleep).map((w) => Number(w.sleep));
+    const stat = (k, v, n) => h("div", { class: "fact" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), n ? h("div", { class: "n" }, n) : "");
+    const sum = (k) => S.weeks.reduce((a, w) => a + (Number(w[k]) || 0), 0);
+    const intro = () => h(
+      "div",
+      { class: "row", style: "gap:48px;margin-top:24px" },
+      stat("Weeks logged", logged.length),
+      stat("Career hours", Math.round(sum("dsa") + sum("domain") + sum("project") + sum("fund"))),
+      stat("Plan adherence", ad === null ? "-" : Math.round(ad * 100) + "%", "70 to 120% is healthy"),
+      stat("Average sleep", sleeps.length ? (sleeps.reduce((a, b) => a + b, 0) / sleeps.length).toFixed(1) + " h" : "-", "Aim for 7 or more"),
+      stat("Hockey and rest", Math.round(sum("hockey") + sum("social")) + " h", "Balance is part of the plan")
+    );
+    listView(root, ctx2, {
+      key: "weeks",
+      noun: "week",
+      title: "Weekly log",
+      addLabel: "Log this week",
+      intro,
+      sub: "One row per week, Monday to Sunday. Every Sunday: log hours, name one blocker, and write 3 outcomes for next week. That takes 20 minutes.",
+      sort: (a, b) => a.start.localeCompare(b.start),
+      blank: () => cur || S.weeks[0],
+      add: (c, edit) => edit(cur || S.weeks[0], false),
+      rowClass: (w) => cur && w.n === cur.n ? "now-row" : "",
+      filters: () => [{ label: "Week type", options: lst(ctx2, "Week type"), test: (r, v) => r.type === v }, { label: "Show", options: ["Logged only", "Not logged"], test: (r, v) => hoursLogged(r) > 0 === (v === "Logged only") }],
+      fields: () => [
+        { key: "type", label: "Week type", type: "select", options: lst(ctx2, "Week type") },
+        { key: "planned", label: "Planned career hours", type: "number" },
+        { key: "dsa", label: "DSA hours", type: "number" },
+        { key: "domain", label: "Domain and core CS hours", type: "number" },
+        { key: "project", label: "Project hours", type: "number" },
+        { key: "fund", label: "Fundamentals and maths hours", type: "number" },
+        { key: "college", label: "College self-study hours", type: "number" },
+        { key: "hockey", label: "Hockey hours", type: "number" },
+        { key: "social", label: "Social and rest hours", type: "number" },
+        { key: "sleep", label: "Sleep average (h per night)", type: "number", attrs: { step: "0.5" } },
+        { key: "win", label: "Weekly win", type: "textarea" },
+        { key: "blocker", label: "Main blocker", type: "textarea" },
+        { key: "next3", label: "Next week: 3 outcomes", type: "textarea" }
+      ],
+      columns: [
+        { label: "Week", cell: (w) => h("div", {}, h("div", { style: "font-weight:500" }, `Week ${w.n}`), dim(pretty(w.start))) },
+        { label: "Type", cell: (w) => h("span", { class: "badge" }, w.type) },
+        { label: "Planned", cell: (w) => w.planned + " h" },
+        { label: "Logged", cell: (w) => hoursLogged(w) ? hoursLogged(w) + " h" : dim("-") },
+        { label: "Gap", cell: (w) => hoursLogged(w) ? h("span", { class: hoursLogged(w) - w.planned < -3 ? "faint" : "" }, (hoursLogged(w) - w.planned > 0 ? "+" : "") + (hoursLogged(w) - w.planned)) : "" },
+        { label: "Win and blocker", cls: "wrap", cell: (w) => h("div", {}, w.win ? h("div", {}, w.win) : "", w.blocker ? dim("Blocker: " + w.blocker) : "") },
+        { label: "Next 3", cls: "wrap", cell: (w) => dim(w.next3) }
+      ]
+    });
+    document.querySelector(".now-row")?.scrollIntoView({ block: "center" });
+  }
+
+  // js/views/milestones.js
+  function render5(root, ctx2) {
+    const today2 = ctx2.today(), S = ctx2.state;
+    listView(root, ctx2, {
+      key: "milestones",
+      noun: "gate",
+      title: "Review gates",
+      addLabel: "Add gate",
+      sub: "Decision points. If you miss one, cut optional scope and reset. Never stack missed work onto the next month.",
+      sort: (a, b) => a.date.localeCompare(b.date),
+      blank: () => ({ date: today2, title: "", evidence: "", ifMissed: "", status: "Not started", achieved: "", notes: "" }),
+      fields: () => [
+        { key: "title", label: "Gate", wide: true },
+        { key: "date", label: "Target date", type: "date" },
+        { key: "status", label: "Status", type: "select", options: lst(ctx2, "Status") },
+        { key: "achieved", label: "Date achieved", type: "date" },
+        { key: "evidence", label: "Evidence required", type: "textarea" },
+        { key: "ifMissed", label: "If missed", type: "textarea" },
+        { key: "notes", label: "Evidence link or notes", type: "textarea" }
+      ],
+      columns: [
+        { label: "Gate", cls: "wrap", cell: (g) => h("div", {}, h("div", { style: "font-weight:500" }, g.title), dim(pretty(g.date) + (g.status !== "Done" ? diffDays(today2, g.date) >= 0 ? `, in ${diffDays(today2, g.date)} days` : `, ${-diffDays(today2, g.date)} days ago` : ""))) },
+        { label: "Evidence required", cls: "wrap", cell: (g) => dim(g.evidence) },
+        { label: "If missed", cls: "wrap", cell: (g) => flag({ status: g.status, due: g.date }, today2) === "Overdue" ? h("span", { style: "color:var(--over)" }, g.ifMissed) : dim(g.ifMissed) },
+        { label: "Status", cell: (g) => inlineSelect(ctx2, g, "status", lst(ctx2, "Status")) },
+        { label: "Health", cell: (g) => badge(flag({ status: g.status, due: g.date }, today2)) }
+      ]
+    });
+  }
+
+  // js/views/projects.js
+  function render6(root, ctx2) {
+    const today2 = ctx2.today(), S = ctx2.state;
+    const names = [...new Set(S.projects.map((p) => p.project))];
+    const intro = () => h("div", { class: "row", style: "gap:48px;margin-top:24px" }, names.map((n) => {
+      const ps = S.projects.filter((p) => p.project === n), dn = ps.filter((p) => p.status === "Done").length;
+      return h("div", { class: "fact", style: "min-width:220px" }, h("div", { class: "k" }, n), h("div", { class: "v" }, dn, h("small", {}, `of ${ps.length} milestones`)), h("div", { class: "meter done" }, h("i", { style: `width:${dn / (ps.length || 1) * 100}%` })));
+    }));
+    listView(root, ctx2, {
+      key: "projects",
+      noun: "milestone",
+      title: "Projects",
+      addLabel: "Add milestone",
+      intro,
+      sub: "Two finished projects beat many started ones. Tick each milestone, and paste the repo or demo link as evidence. Keep the scope small and finish it.",
+      sort: (a, b) => a.project.localeCompare(b.project) || a.date.localeCompare(b.date),
+      filters: () => [{ label: "Project", options: names, test: (r, v) => r.project === v }, { label: "Status", options: lst(ctx2, "Project status"), test: (r, v) => r.status === v }],
+      blank: () => ({ project: names[0] || "", milestone: "", date: today2, status: "Not started", est: 0, evidence: "", notes: "" }),
+      fields: () => [
+        { key: "project", label: "Project" },
+        { key: "milestone", label: "Milestone", wide: true },
+        { key: "date", label: "Target date", type: "date" },
+        { key: "status", label: "Status", type: "select", options: lst(ctx2, "Project status") },
+        { key: "est", label: "Estimated hours", type: "number" },
+        { key: "evidence", label: "Evidence (repo or demo link)", wide: true },
+        { key: "notes", label: "Notes", type: "textarea" }
+      ],
+      columns: [
+        { label: "Milestone", cls: "wrap", cell: (p) => h("div", {}, h("div", { style: "font-weight:500" }, p.milestone), dim(p.project)) },
+        { label: "Target", cell: (p) => dim(prettyShort(p.date)) },
+        { label: "Status", cell: (p) => inlineSelect(ctx2, p, "status", lst(ctx2, "Project status")) },
+        { label: "Flag", cell: (p) => badge(flag({ status: p.status, due: p.date }, today2)) },
+        { label: "Hours", cell: (p) => dim(p.est + " h") },
+        { label: "Evidence", cell: (p) => link(p.evidence, "Open") || dim("-") }
+      ]
+    });
+  }
+
+  // js/views/mocks.js
+  function render7(root, ctx2) {
+    const today2 = ctx2.today(), S = ctx2.state, m = S.mocks;
+    const stat = (k, v, n) => h("div", { class: "fact" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), n ? h("div", { class: "n" }, n) : "");
+    const oa = m.filter((x) => x.type === "OA mock").length, iv = m.filter((x) => !["OA mock", "Contest"].includes(x.type)).length;
+    const intro = () => h("div", { class: "row", style: "gap:48px;margin-top:24px" }, stat("Logged", m.length), stat("OA mocks", oa, "Goal: 3 reviewed by 31 May 2027"), stat("Interview mocks", iv, "Goal: 2 with feedback by 25 Jun 2027"), stat("Follow-ups pending", m.filter((x) => !x.followup).length, "Close the loop on every mock"));
+    listView(root, ctx2, {
+      key: "mocks",
+      noun: "entry",
+      title: "Mocks and interviews",
+      addLabel: "Log a mock",
+      intro,
+      sub: "Record every online assessment, mock, contest and real interview. Name the weak area and one action, then tick the follow-up when done.",
+      sort: (a, b) => b.date.localeCompare(a.date),
+      empty: "No mocks yet. The first timed OA mock is due before 31 May 2027.",
+      filters: () => [{ label: "Type", options: lst(ctx2, "Mock type"), test: (r, v) => r.type === v }],
+      blank: () => ({ date: today2, type: "OA mock", company: "", duration: null, score: "", weak: "", actions: "", followup: false }),
+      fields: () => [
+        { key: "date", label: "Date", type: "date" },
+        { key: "type", label: "Type", type: "select", options: lst(ctx2, "Mock type") },
+        { key: "company", label: "Company or platform" },
+        { key: "duration", label: "Duration (min)", type: "number" },
+        { key: "score", label: "Score or outcome" },
+        { key: "weak", label: "Weak areas", type: "textarea" },
+        { key: "actions", label: "Action items", type: "textarea" },
+        { key: "followup", label: "Follow-up done?", type: "checkbox" }
+      ],
+      columns: [
+        { label: "Date", cell: (r) => dim(prettyShort(r.date)) },
+        { label: "Mock", cell: (r) => h("div", {}, h("div", { style: "font-weight:500" }, r.type), dim(r.company)) },
+        { label: "Outcome", cell: (r) => r.score },
+        { label: "Weak areas", cls: "wrap", cell: (r) => dim(r.weak) },
+        { label: "Actions", cls: "wrap", cell: (r) => r.actions },
+        { label: "Done", cell: (r) => h("input", { type: "checkbox", checked: !!r.followup, "aria-label": "Follow-up done", onchange: (e) => ctx2.commit(() => {
+          r.followup = e.target.checked;
+        }) }) }
+      ]
+    });
+  }
+
+  // js/views/academic.js
+  function render8(root, ctx2) {
+    const today2 = ctx2.today(), S = ctx2.state, wt = weekTypeFor(S.weeks, S.assessments, today2);
+    const hrs = S.courses.reduce((a, c) => a + (Number(c.weekly) || 0), 0);
+    const intro = () => h(
+      "div",
+      {},
+      wt.suggested === "Exam" && wt.current !== "Exam" ? h("div", { class: "suggest" }, h("b", {}, "Exam week suggested. "), wt.reason + ".") : "",
+      h(
+        "div",
+        { class: "section", style: "margin-top:24px" },
+        h("h2", {}, `Courses this semester (${hrs} h of weekly study)`),
+        S.courses.length ? h("div", { class: "table-wrap" }, h(
+          "table",
+          {},
+          h("thead", {}, h("tr", {}, ["Course", "Code", "Credits", "Risk", "Weekly hours", "Grade", ""].map((x) => h("th", {}, x)))),
+          h("tbody", {}, S.courses.map((c) => h(
+            "tr",
+            {},
+            h("td", {}, h("b", { style: "font-weight:500" }, c.course), c.notes ? h("div", { class: "muted", style: "font-size:13px" }, c.notes) : ""),
+            h("td", {}, c.code),
+            h("td", {}, c.credits),
+            h("td", {}, inlineSelect(ctx2, c, "risk", lst(ctx2, "Risk"))),
+            h("td", {}, c.weekly),
+            h("td", {}, c.grade),
+            h("td", {}, h("button", { class: "btn quiet sm", onclick: () => courseForm(ctx2, c) }, "Edit"), h("button", { class: "btn quiet sm", onclick: async () => {
+              if (await confirmBox("Delete this course?")) ctx2.commit(() => {
+                const i = S.courses.indexOf(c);
+                if (i >= 0) S.courses.splice(i, 1);
+              });
+            } }, "Delete"))
+          )))
+        )) : h("div", { class: "empty" }, "No courses yet. Enter your real courses first."),
+        h("div", { class: "quick" }, h("button", { class: "btn", onclick: () => courseForm(ctx2, null) }, "Add course"))
+      ),
+      h("div", { class: "section" }, h("h2", {}, "Assessments and deadlines"))
+    );
+    listView(root, ctx2, {
+      key: "assessments",
+      noun: "assessment",
+      title: "Academic",
+      addLabel: "Add assessment",
+      intro,
+      sub: "Real quiz, midsem and compre dates drive your light weeks. Anything within 14 days switches the Today screen to an Exam-week suggestion.",
+      sort: (a, b) => a.date.localeCompare(b.date),
+      empty: "No assessments yet. Add every quiz, midsem and compre as soon as dates are announced.",
+      blank: () => ({ course: S.courses[0]?.course || "", type: "Quiz", date: today2, weight: null, status: "Not started", topics: "" }),
+      fields: () => [
+        { key: "course", label: "Course" },
+        { key: "type", label: "Type", type: "select", options: lst(ctx2, "Assessment") },
+        { key: "date", label: "Date", type: "date" },
+        { key: "weight", label: "Weight %", type: "number" },
+        { key: "status", label: "Status", type: "select", options: lst(ctx2, "Status") },
+        { key: "topics", label: "Topics to revise", type: "textarea" }
+      ],
+      columns: [
+        { label: "Course", cls: "wrap", cell: (a) => h("div", {}, h("div", { style: "font-weight:500" }, a.course), dim(a.type + (a.weight ? `, ${a.weight}%` : ""))) },
+        { label: "Date", cell: (a) => h("div", {}, pretty(a.date), dim(a.status !== "Done" ? diffDays(today2, a.date) >= 0 ? `in ${diffDays(today2, a.date)} days` : "past" : "")) },
+        { label: "Status", cell: (a) => inlineSelect(ctx2, a, "status", lst(ctx2, "Status")) },
+        { label: "Topics to revise", cls: "wrap", cell: (a) => dim(a.topics) },
+        { label: "Flag", cell: (a) => badge(flag({ status: a.status, due: a.date }, today2)) }
+      ]
+    });
+  }
+  async function courseForm(ctx2, c) {
+    const v = await modal(c ? "Edit course" : "Add course", [{ key: "course", label: "Course", wide: true }, { key: "code", label: "Code" }, { key: "credits", label: "Credits", type: "number" }, { key: "risk", label: "Risk", type: "select", options: lst(ctx2, "Risk") }, { key: "weekly", label: "Weekly study target (h)", type: "number" }, { key: "grade", label: "Expected or current grade" }, { key: "notes", label: "Notes", type: "textarea" }], c || { risk: "Medium" });
+    if (v) ctx2.commit((s) => {
+      if (c) Object.assign(c, v);
+      else s.courses.push({ id: uid(), ...v });
+    });
+  }
+
+  // js/views/track.js
+  function render9(root, ctx2) {
+    const S = ctx2.state, sc = S.scorecard, r = scorecard(sc.criteria), T = ["ML", "Quant", "Cyber"], names = { ML: "ML/GenAI", Quant: "Quant", Cyber: "Cyber" };
+    header(root, "Track decision", "Sample each track for about 10 days between 22 Mar and 25 Apr 2027, write a one-page reflection, then score honestly and decide by 30 Apr. If it is a tie, default to SDE with an ML/GenAI lean.");
+    root.append(h("div", { class: "section" }, h("h2", {}, "Sprints"), h("div", { class: "table-wrap" }, h(
+      "table",
+      {},
+      h("thead", {}, h("tr", {}, ["Track", "Dates", "Learn", "Build", "Ask yourself", "Status", "Written up"].map((x) => h("th", {}, x)))),
+      h("tbody", {}, S.sprints.map((s) => h(
+        "tr",
+        {},
+        h("td", {}, h("b", { style: "font-weight:500" }, s.track)),
+        h("td", { class: "nowrap" }, dim(s.dates)),
+        h("td", { class: "wrap" }, dim(s.learn)),
+        h("td", { class: "wrap" }, dim(s.build)),
+        h("td", { class: "wrap" }, s.ask),
+        h("td", {}, inlineSelect(ctx2, s, "status", lst(ctx2, "Status"))),
+        h("td", {}, h("input", { type: "checkbox", checked: !!s.reflection, "aria-label": "Reflection written", onchange: (e) => ctx2.commit(() => {
+          s.reflection = e.target.checked;
+        }) }))
+      )))
+    ))));
+    const cell = (c, t) => h("td", {}, input("number", c.scores[t] || "", (v) => ctx2.commit(() => {
+      c.scores[t] = Math.max(0, Math.min(5, v || 0));
+    }), { min: 0, max: 5, style: "width:64px", "aria-label": `${c.name} ${t}` }));
+    root.append(h(
+      "div",
+      { class: "section" },
+      h("h2", {}, "Scorecard (1 to 5 each)"),
+      h("div", { class: "table-wrap" }, h(
+        "table",
+        {},
+        h("thead", {}, h("tr", {}, h("th", {}, "Criterion"), h("th", {}, "Weight %"), T.map((t) => h("th", {}, names[t])), h("th", {}, "How to score"))),
+        h(
+          "tbody",
+          {},
+          sc.criteria.map((c) => h("tr", {}, h("td", {}, h("b", { style: "font-weight:500" }, c.name)), h("td", {}, input("number", Math.round(c.weight * 100), (v) => ctx2.commit(() => {
+            c.weight = (v || 0) / 100;
+          }), { style: "width:70px" })), T.map((t) => cell(c, t)), h("td", { class: "wrap" }, dim(c.how)))),
+          h("tr", {}, h("td", {}, "Weighted score"), h("td", {}, h("span", { style: r.weightSum === 1 ? "" : "color:var(--over)" }, Math.round(r.weightSum * 100) + "%")), T.map((t) => h("td", {}, h("span", { class: "num", style: "font-size:24px" }, r.weighted[t] || "-"))), h("td", {}, r.weightSum === 1 ? "" : "Weights must add up to 100%"))
+        )
+      ))
+    ));
+    root.append(h(
+      "div",
+      { class: "section" },
+      h("h2", {}, "Decision"),
+      h("p", { class: "page-sub", style: "margin:0 0 12px" }, r.leader ? `Scorecard leader: ${names[r.leader]}${r.tie ? " (tied: default to SDE with an ML/GenAI lean)" : ""}.` : "Fill in the scores to see the leader."),
+      h(
+        "div",
+        { class: "form-grid", style: "max-width:640px" },
+        h("label", { class: "field" }, h("span", {}, "Final decision"), input("text", sc.decision, (v) => ctx2.commit(() => {
+          sc.decision = v;
+        }))),
+        h("label", { class: "field" }, h("span", {}, "Date decided"), input("date", sc.decided, (v) => ctx2.commit(() => {
+          sc.decided = v;
+        }))),
+        h("label", { class: "field", style: "grid-column:1/-1" }, h("span", {}, "Why (write it down)"), textarea(sc.reflection, (v) => ctx2.commit(() => {
+          sc.reflection = v;
+        })))
+      )
+    ));
+  }
+
+  // js/views/applications.js
+  function render10(root, ctx2) {
+    const today2 = ctx2.today(), S = ctx2.state, a = S.applications;
+    const stages = lst(ctx2, "Stage");
+    const intro = () => h("div", { class: "row", style: "gap:40px;margin-top:24px" }, [["Tracked", a.length], ...["Applied", "OA", "Interview", "Offer", "Rejected"].map((s) => [s, a.filter((x) => x.stage === s).length])].map(([k, v]) => h("div", { class: "fact" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v))));
+    listView(root, ctx2, {
+      key: "applications",
+      noun: "application",
+      title: "Applications",
+      addLabel: "Add application",
+      intro,
+      sub: "One row per role. Do not wait for July: many companies open summer applications between August and November. After every rejection, log the reason and the topic to fix.",
+      sort: (x, y) => (x.deadline || "9").localeCompare(y.deadline || "9"),
+      empty: "No applications yet. Add roles as soon as you spot them, even before you apply.",
+      filters: () => [{ label: "Stage", options: stages, test: (r, v) => r.stage === v }, { label: "Track", options: lst(ctx2, "Track"), test: (r, v) => r.track === v }],
+      blank: () => ({ company: "", role: "", track: "SDE", source: "Campus", location: "", opens: "", deadline: "", eligible: "N", resume: "", stage: "Shortlisted", next: "", followup: "", notes: "" }),
+      fields: () => [
+        { key: "company", label: "Company" },
+        { key: "role", label: "Role" },
+        { key: "track", label: "Track", type: "select", options: lst(ctx2, "Track") },
+        { key: "source", label: "Source", type: "select", options: lst(ctx2, "Source") },
+        { key: "location", label: "Location or mode" },
+        { key: "opens", label: "Opens", type: "date" },
+        { key: "deadline", label: "Deadline", type: "date" },
+        { key: "eligible", label: "Eligibility checked?", type: "select", options: lst(ctx2, "Yes/No") },
+        { key: "resume", label: "Resume version" },
+        { key: "stage", label: "Stage", type: "select", options: stages },
+        { key: "next", label: "Next action", wide: true },
+        { key: "followup", label: "Follow-up date", type: "date" },
+        { key: "notes", label: "Outcome and notes", type: "textarea" }
+      ],
+      columns: [
+        { label: "Role", cls: "wrap", cell: (r) => h("div", {}, h("div", { style: "font-weight:500" }, r.company), dim(`${r.role} \xB7 ${r.track} \xB7 ${r.source}`)) },
+        { label: "Stage", cell: (r) => inlineSelect(ctx2, r, "stage", stages) },
+        { label: "Deadline", cell: (r) => r.deadline ? h("div", {}, prettyShort(r.deadline), dim(diffDays(today2, r.deadline) >= 0 ? `in ${diffDays(today2, r.deadline)} days` : "passed")) : dim("-") },
+        { label: "Next action", cls: "wrap", cell: (r) => h("div", {}, r.next, r.followup ? dim("Follow up " + prettyShort(r.followup)) : "") },
+        { label: "Eligible", cell: (r) => r.eligible === "Y" ? badge("Done") : dim("Check") },
+        { label: "Notes", cls: "wrap", cell: (r) => dim(r.notes) }
+      ]
+    });
+  }
+
+  // js/views/resources.js
+  function render11(root, ctx2) {
+    const S = ctx2.state, areas = [...new Set(S.resources.map((r) => r.area))], st = ["To use", "In use", "Finished", "Dropped"];
+    listView(root, ctx2, {
+      key: "resources",
+      noun: "resource",
+      title: "Resources",
+      addLabel: "Add resource",
+      sub: "Starting points for each area. Check that links still work, and prefer one resource per topic over collecting more.",
+      sort: (a, b) => a.area.localeCompare(b.area),
+      filters: () => [{ label: "Area", options: areas, test: (r, v) => r.area === v }, { label: "Status", options: st, test: (r, v) => r.status === v }],
+      blank: () => ({ area: areas[0] || "", name: "", link: "", use: "", status: "To use" }),
+      fields: () => [{ key: "area", label: "Area" }, { key: "name", label: "Resource", wide: true }, { key: "link", label: "Link", wide: true }, { key: "use", label: "Used for", wide: true }, { key: "status", label: "Status", type: "select", options: st }],
+      columns: [{ label: "Resource", cls: "wrap", cell: (r) => h("div", {}, h("div", { style: "font-weight:500" }, link(r.link, r.name) || r.name), dim(r.area)) }, { label: "Used for", cls: "wrap", cell: (r) => dim(r.use) }, { label: "Status", cell: (r) => inlineSelect(ctx2, r, "status", st) }]
+    });
+  }
+
+  // js/reminders.js
+  var minutesOf = (hhmm2) => {
+    const [a, b] = String(hhmm2 || "23:00").split(":").map(Number);
+    return (a || 0) * 60 + (b || 0);
+  };
+  var MORNING_FROM = 5 * 60;
+  function dueReminder(settings, now, last) {
+    const end = minutesOf(settings.dayEnd), start = end - (settings.eveningLeadMin || 60);
+    if (settings.eveningPopup && last.evening !== now.date && now.min >= start && now.min < end) return "evening";
+    if (settings.morningPopup && last.morning !== now.date && now.min >= MORNING_FROM && !(settings.eveningPopup && last.evening !== now.date && now.min >= start && now.min < end)) return "morning";
+    return null;
+  }
+  var LOG = "si-tracker-reminders";
+  var readLog = () => {
+    try {
+      return JSON.parse(localStorage.getItem(LOG)) || {};
+    } catch {
+      return mem;
+    }
+  };
+  var mem = {};
+  var writeLog = (o) => {
+    mem = o;
+    try {
+      localStorage.setItem(LOG, JSON.stringify(o));
+    } catch {
+    }
+  };
+  function chime() {
+    try {
+      const a = new (window.AudioContext || window.webkitAudioContext)();
+      [660, 880].forEach((f, i) => {
+        const o = a.createOscillator(), g = a.createGain();
+        o.frequency.value = f;
+        o.connect(g);
+        g.connect(a.destination);
+        const t = a.currentTime + i * 0.18;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.12, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(1e-4, t + 0.6);
+        o.start(t);
+        o.stop(t + 0.65);
+      });
+    } catch {
+    }
+  }
+  var notifyOk = () => "Notification" in window && Notification.permission === "granted";
+  function popupContent(kind, ctx2) {
+    const today2 = ctx2.today(), b = todayBrief(ctx2.state, today2), st = b.stats, name = ctx2.state.settings.name;
+    const od = b.items.filter((i) => i.kind === "overdue"), soon = b.items.filter((i) => i.kind === "soon");
+    const loggedToday = ctx2.state.dsa.some((p) => p.date === today2);
+    const li = (t, items) => items.length ? h("li", {}, h("b", {}, t), h("div", { class: "muted", style: "font-size:14px" }, items.slice(0, 3).map((i) => i.title).join(", ") + (items.length > 3 ? ` and ${items.length - 3} more` : ""))) : null;
+    const lines = [];
+    if (b.phase === "before") lines.push(h("li", {}, `The plan starts in ${st.daysToPlan} days. Enter your real exam dates in Academic.`));
+    if (kind === "morning") {
+      lines.push(li(`${od.length} overdue`, od), li(`${soon.length} due in the next 3 days`, soon));
+      if (st.revisitsDue) lines.push(h("li", {}, h("b", {}, `${st.revisitsDue} problem${st.revisitsDue === 1 ? "" : "s"} to revisit`)));
+      if (b.week) lines.push(h("li", {}, `This week: ${st.weekLogged} of ${st.weekPlanned} h logged (${b.week.type}).`));
+      if (st.nextGate) lines.push(h("li", {}, `Next gate in ${st.nextGateDays} days: ${st.nextGate.title}.`));
+    } else {
+      lines.push(h("li", {}, h("b", {}, loggedToday ? "You logged DSA today." : "No DSA problem logged today."), h("div", { class: "muted", style: "font-size:14px" }, loggedToday ? "Keep the streak." : "Even one problem keeps the routine alive.")));
+      if (b.week) lines.push(h("li", {}, `This week: ${st.weekLogged} of ${st.weekPlanned} h logged.`));
+      const tmr = b.items.filter((i) => i.date === addDays(today2, 1) || i.kind === "overdue");
+      lines.push(li(`${tmr.length} overdue or due tomorrow`, tmr));
+      if ((/* @__PURE__ */ new Date(today2 + "T12:00:00")).getDay() === 0) lines.push(h("li", {}, h("b", {}, "It is Sunday."), h("div", { class: "muted", style: "font-size:14px" }, "20-minute review: log hours, name one blocker, write 3 outcomes for next week.")));
+    }
+    const body = lines.filter(Boolean);
+    return { title: kind === "morning" ? `Good morning${name ? ", " + name : ""}` : `Your day ends at ${ctx2.state.settings.dayEnd}`, lines: body.length ? body : [h("li", {}, "Nothing is overdue or due soon.")], summary: `${od.length} overdue, ${soon.length} due soon` };
+  }
+  function showPopup(kind, ctx2) {
+    if (document.querySelector("dialog.reminder[open]")) return false;
+    const c = popupContent(kind, ctx2), dlg = h("dialog", { class: "reminder" }, h("h2", {}, c.title), h("ul", { class: "remlist" }, c.lines));
+    const close = () => {
+      dlg.close();
+      dlg.remove();
+    };
+    dlg.addEventListener("close", () => dlg.remove());
+    dlg.append(h("div", { class: "actions" }, h("button", { class: "btn quiet", onclick: close }, "Dismiss"), h("button", { class: "btn primary", onclick: () => {
+      close();
+      ctx2.go("today");
+    } }, "Open Today")));
+    document.body.append(dlg);
+    dlg.showModal();
+    chime();
+    if (document.hidden && notifyOk()) try {
+      new Notification(c.title, { body: c.summary });
+    } catch {
+    }
+    return true;
+  }
+  function startReminders(getCtx, onDayChange) {
+    let lastDate = getCtx().today();
+    const tick = () => {
+      if (window.__quiet) return;
+      const ctx2 = getCtx(), d = /* @__PURE__ */ new Date(), now = { date: ctx2.today(), min: d.getHours() * 60 + d.getMinutes() }, last = readLog();
+      if (now.date !== lastDate) {
+        lastDate = now.date;
+        onDayChange && onDayChange();
+      }
+      const k = dueReminder(ctx2.state.settings, now, last);
+      if (!k) return;
+      if (showPopup(k, ctx2)) writeLog({ ...last, [k]: now.date, ...k === "evening" ? { morning: now.date } : {} });
+    };
+    const id = setInterval(tick, 3e4);
+    document.addEventListener("visibilitychange", () => !document.hidden && tick());
+    setTimeout(tick, 800);
+    return () => clearInterval(id);
+  }
+
+  // js/gcal.js
+  var DONE_APP = ["Rejected", "Withdrawn", "Accepted", "Offer"];
+  var hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  function calendarEvents(state2, today2) {
+    const out = [], day = ["-PT15H", "PT9H"];
+    const add = (kind, id, title, date, extra = "") => {
+      if (date && date >= today2) out.push({ uid: `${kind}-${id}@si-tracker`, kind, title, date, alarms: day, desc: extra });
+    };
+    state2.milestones.filter((m) => m.status !== "Done").forEach((m) => add("gate", m.id, "Review gate: " + m.title, m.date, m.evidence));
+    state2.roadmap.filter((r) => r.status !== "Done").forEach((r) => add("topic", r.id, "Deadline: " + r.topic, r.deadline, r.done));
+    state2.projects.filter((p) => p.status !== "Done").forEach((p) => add("project", p.id, `${p.project}: ${p.milestone}`, p.date));
+    state2.assessments.filter((a) => a.status !== "Done").forEach((a) => add("exam", a.id, `${a.course} ${a.type}`, a.date, a.topics));
+    state2.applications.filter((a) => !DONE_APP.includes(a.stage)).forEach((a) => {
+      add("appdl", a.id, `Apply by: ${a.company} ${a.role}`, a.deadline, a.next);
+      add("appfu", a.id, `Follow up: ${a.company}`, a.followup, a.next);
+    });
+    const st = state2.settings, until = state2.weeks.length ? addDays(state2.weeks.at(-1).start, 6) : addDays(today2, 365);
+    const eve = hhmm(Math.max(0, minutesOf(st.dayEnd) - (st.eveningLeadMin || 60)));
+    if (until >= today2) {
+      out.push({ uid: "ping-morning@si-tracker", kind: "ping", title: "SI Tracker: morning check", date: today2, time: "09:00", daily: true, until, alarms: ["PT0S"], desc: "Open the tracker and read what needs you today." });
+      out.push({ uid: "ping-evening@si-tracker", kind: "ping", title: "SI Tracker: evening check", date: today2, time: eve, daily: true, until, alarms: ["PT0S"], desc: "Log today: problems solved, hours, and anything due tomorrow." });
+    }
+    return out;
+  }
+  var esc = (s) => String(s ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  var d8 = (iso) => iso.replace(/-/g, "");
+  function fold(line) {
+    if (Buffer_len(line) <= 75) return line;
+    const parts = [];
+    let cur = "", bytes = 0, limit = 75;
+    for (const ch of line) {
+      const b = Buffer_len(ch);
+      if (bytes + b > limit) {
+        parts.push(cur);
+        cur = " ";
+        bytes = 1;
+        limit = 75;
+      }
+      cur += ch;
+      bytes += b;
+    }
+    parts.push(cur);
+    return parts.join("\r\n");
+  }
+  var Buffer_len = (s) => new TextEncoder().encode(s).length;
+  function toICS(events, stamp = /* @__PURE__ */ new Date()) {
+    const ts = stamp.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SI Tracker//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:SI Tracker"];
+    for (const e of events) {
+      L.push("BEGIN:VEVENT", `UID:${e.uid}`, `DTSTAMP:${ts}`);
+      if (e.time) {
+        const [h2, m] = e.time.split(":").map(Number), tot = Math.min(1439, h2 * 60 + m + 15), end = `${String(Math.floor(tot / 60)).padStart(2, "0")}${String(tot % 60).padStart(2, "0")}`;
+        L.push(`DTSTART:${d8(e.date)}T${e.time.replace(":", "")}00`, `DTEND:${d8(e.date)}T${end}00`);
+      } else L.push(`DTSTART;VALUE=DATE:${d8(e.date)}`, `DTEND;VALUE=DATE:${d8(addDays(e.date, 1))}`);
+      if (e.daily) L.push(`RRULE:FREQ=DAILY;UNTIL=${d8(e.until)}T235959`);
+      L.push(`SUMMARY:${esc(e.title)}`);
+      if (e.desc) L.push(`DESCRIPTION:${esc(e.desc)}`);
+      for (const a of e.alarms || []) L.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(e.title)}`, `TRIGGER;RELATED=START:${a}`, "END:VALARM");
+      L.push("END:VEVENT");
+    }
+    L.push("END:VCALENDAR");
+    return L.map(fold).join("\r\n") + "\r\n";
+  }
+
+  // js/save-file.js
+  async function saveFile(filename, data, mime = "text/plain") {
+    try {
+      const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+      if (dl) {
+        await dl.save({ filename, data });
+        return "saved";
+      }
+    } catch (e) {
+      if (e && e.code === "declined") return "declined";
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data], { type: mime }));
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    return "saved";
+  }
+
+  // js/flags.js
+  var SYNC = false ? true : true;
+
+  // js/views/settings.js
+  function render12(root, ctx2) {
+    const S = ctx2.state, st = S.settings;
+    header(root, "Settings", "Reminder times, your lists, and backups.");
+    const set = (k, v) => ctx2.commit(() => {
+      st[k] = v;
+    });
+    root.append(h("div", { class: "section" }, h("h2", {}, "Reminders"), h(
+      "div",
+      { class: "form-grid", style: "max-width:640px" },
+      field("Your name", input("text", st.name, (v) => set("name", v))),
+      field("Day ends at", input("time", st.dayEnd, (v) => set("dayEnd", v || "23:00"))),
+      field("Morning popup (once a day, on first open)", select(["On", "Off"], st.morningPopup ? "On" : "Off", (v) => set("morningPopup", v === "On"))),
+      field("Evening popup (before day end, if the site is open)", select(["On", "Off"], st.eveningPopup ? "On" : "Off", (v) => set("eveningPopup", v === "On"))),
+      field("Evening popup lead time (minutes before day end)", input("number", st.eveningLeadMin, (v) => set("eveningLeadMin", v || 60), { min: 5, max: 600 }))
+    )));
+    if (SYNC && ctx2.sync) root.append(syncSection(ctx2));
+    const n = calendarEvents(S, ctx2.today()).length;
+    root.append(h(
+      "div",
+      { class: "section" },
+      h("h2", {}, "Calendar reminders"),
+      h("p", { class: "page-sub", style: "margin-bottom:12px" }, `Sends ${n} events to Google Calendar: every gate, deadline, assessment and application follow-up (each with an alert the day before and on the morning), plus the two daily checks. Your phone then rings even when this site is closed. Download the file, then in Google Calendar open Settings, Import and export, and import it into a new calendar named SI Tracker. It is a snapshot, so download again after big changes and delete the old calendar first.`),
+      h(
+        "div",
+        { class: "row" },
+        h("button", { class: "btn primary", onclick: () => saveFile("si-tracker-calendar.ics", toICS(calendarEvents(S, ctx2.today())), "text/calendar") }, "Download calendar file"),
+        h("button", { class: "btn", onclick: async () => {
+          if ("Notification" in window) {
+            await Notification.requestPermission();
+            ctx2.commit();
+          }
+        } }, notifyOk() ? "Desktop notifications are on" : "Notification" in window && Notification.permission === "denied" ? "Notifications are blocked here" : "Allow desktop notifications"),
+        h("button", { class: "btn quiet", onclick: () => showPopup("morning", ctx2) }, "Preview morning popup"),
+        h("button", { class: "btn quiet", onclick: () => showPopup("evening", ctx2) }, "Preview evening popup")
+      )
+    ));
+    root.append(h(
+      "div",
+      { class: "section" },
+      h("h2", {}, "Dropdown lists"),
+      h("p", { class: "page-sub", style: "margin-bottom:12px" }, "One option per line. Every dropdown in the app reads from these."),
+      h("div", { class: "form-grid" }, Object.keys(S.lists).map((k) => field(k, textarea(S.lists[k].join("\n"), (v) => ctx2.commit(() => {
+        S.lists[k] = v.split("\n").map((x) => x.trim()).filter(Boolean);
+      }), { rows: 5 }))))
+    ));
+    const fileIn = h("input", { type: "file", accept: ".json,application/json", class: "sr", onchange: async (e) => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      const r = importJSON(await f.text());
+      if (!r.ok) {
+        msg.textContent = r.error;
+        msg.style.color = "var(--over)";
+        return;
+      }
+      const ok = await modal(`Replace your ${S.dsa.length} logged problems with this backup's ${r.state.dsa.length}? A copy of your current data is kept so you can undo.`, [], {}, "Replace");
+      if (ok === null) return;
+      savePrev(S);
+      ctx2.commit((s) => {
+        for (const k of Object.keys(s)) delete s[k];
+        Object.assign(s, r.state);
+      });
+    } });
+    const msg = h("p", { class: "muted", style: "margin-top:8px" });
+    root.append(h(
+      "div",
+      { class: "section" },
+      h("h2", {}, "Backup"),
+      h("p", { class: "page-sub", style: "margin-bottom:12px" }, "Your data lives in this browser. Export a backup every Sunday, and import it to move to another device."),
+      h(
+        "div",
+        { class: "row" },
+        h("button", { class: "btn primary", onclick: () => saveFile(`si-tracker-${ctx2.today()}.json`, exportJSON(S), "application/json") }, "Export backup"),
+        h("button", { class: "btn", onclick: () => fileIn.click() }, "Import backup"),
+        fileIn,
+        loadPrev() ? h("button", { class: "btn", onclick: () => {
+          const prev = loadPrev();
+          ctx2.commit((s) => {
+            for (const k of Object.keys(s)) delete s[k];
+            Object.assign(s, prev);
+          });
+        } }, "Undo last import or reset") : "",
+        h("button", { class: "btn quiet", onclick: async () => {
+          if (await confirmBox("Reset everything to the starting plan? Your logged data will be erased.")) {
+            savePrev(S);
+            const fresh = reset();
+            ctx2.commit((s) => {
+              for (const k of Object.keys(s)) delete s[k];
+              Object.assign(s, fresh);
+            });
+          }
+        } }, "Reset to starting plan")
+      ),
+      msg
+    ));
+  }
+  var LABEL = { off: "Not connected", idle: "Connected", syncing: "Syncing...", ok: "Up to date", offline: "Offline. It will retry.", error: "Problem", conflict: "Paused: choose which version to keep" };
+  function syncSection(ctx2) {
+    const sy = ctx2.sync, c = sy.cfg(), stat = h("p", { id: "sync-status-text", style: "margin-top:8px", class: "muted" });
+    const paint = () => {
+      const s = sy.status();
+      stat.textContent = LABEL[s.state] + (s.msg ? ": " + s.msg : s.at ? " (last sync " + new Date(s.at).toLocaleString() + ")" : "");
+      stat.style.color = s.state === "error" ? "var(--over)" : "";
+    };
+    const on = () => {
+      if (!stat.isConnected) document.removeEventListener("sync-status", on);
+      else paint();
+    };
+    document.addEventListener("sync-status", on);
+    paint();
+    const sec = h("div", { class: "section" }, h("h2", {}, "Sync between devices"));
+    if (!c.connected) {
+      let token = "", code = "";
+      sec.append(
+        h("p", { class: "page-sub", style: "margin-bottom:12px" }, 'Keeps your phone and laptop in step using a private file in your own GitHub account (a gist). Create the key once: on github.com open Settings, Developer settings, Personal access tokens, Tokens (classic), Generate new token. Tick only "gist", pick no expiry, and copy it. On your first device leave the sync code empty. On every other device paste the same key and the sync code shown on the first one.'),
+        h("div", { class: "form-grid", style: "max-width:640px" }, field("GitHub key (token)", input("password", "", (v) => {
+          token = v;
+        }, { autocomplete: "off", id: "sync-token" })), field("Sync code (other devices only)", input("text", "", (v) => {
+          code = v;
+        }, { id: "sync-code-in" }))),
+        h("div", { class: "quick" }, h("button", { class: "btn primary", id: "sync-connect", onclick: async (e) => {
+          document.activeElement && document.activeElement.blur();
+          if (!token.trim()) {
+            stat.textContent = "Paste your GitHub key first.";
+            return;
+          }
+          e.target.disabled = true;
+          await sy.connect(token, code);
+          ctx2.commit();
+        } }, "Connect")),
+        stat
+      );
+    } else {
+      sec.append(
+        h("p", { class: "page-sub", style: "margin-bottom:12px" }, "Changes upload a few seconds after you make them, and the latest version downloads when you open the app. To add a device, give it the same key and this sync code:"),
+        h("p", { id: "sync-code", style: "font:500 18px var(--f-ui);user-select:all;word-break:break-all" }, c.gistId),
+        stat,
+        h("div", { class: "quick" }, h("button", { class: "btn primary", onclick: () => sy.syncNow() }, "Sync now"), h("button", { class: "btn quiet", onclick: () => {
+          sy.disconnect();
+          ctx2.commit();
+        } }, "Disconnect this device")),
+        h("p", { class: "faint", style: "margin-top:12px;font-size:13px" }, "The key is stored in this browser only. Delete the key on GitHub to cut off every device.")
+      );
+    }
+    return sec;
+  }
+
+  // js/sync.js
+  var FILE = "si-tracker.json";
+  var API = "https://api.github.com/gists";
+  var err = (code, message) => Object.assign(new Error(message), { code });
+  function decide(local, remote, last) {
+    if (local === remote) return "noop";
+    const l = local !== last, r = remote !== last;
+    return l && r ? "conflict" : r ? "pull" : l ? "push" : "noop";
+  }
+  async function call(f, url, token, method, body) {
+    let res;
+    try {
+      res = await f(url, { method, cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", ...body ? { "Content-Type": "application/json" } : {} }, body: body && JSON.stringify(body) });
+    } catch {
+      throw err("network", "Could not reach GitHub. Check your connection.");
+    }
+    if (res.status === 401 || res.status === 403) throw err("auth", 'GitHub rejected the token. Create a new one with the "gist" permission.');
+    if (res.status === 404) throw err("notfound", "That sync code was not found for this token.");
+    if (!res.ok) throw err("http", `GitHub answered with an error (${res.status}).`);
+    return res.json();
+  }
+  var content = (state2) => ({ [FILE]: { content: exportJSON(state2) } });
+  async function readRemote(f, token, id) {
+    const g = await call(f, `${API}/${id}`, token, "GET");
+    const file = g.files && g.files[FILE];
+    if (!file || file.truncated) throw err("badremote", "The synced file is missing or too large.");
+    const r = importJSON(file.content);
+    if (!r.ok) throw err("badremote", "The synced file is damaged: " + r.error);
+    return r.state;
+  }
+  async function syncOnce(cfg, local, f = (...a) => fetch(...a)) {
+    if (!cfg || !cfg.token) return { action: "off" };
+    const stamp = local.meta && local.meta.updatedAt || "";
+    if (!cfg.gistId) {
+      const g = await call(f, API, cfg.token, "POST", { description: "SI Tracker data (private)", public: false, files: content(local) });
+      return { action: "created", cfg: { ...cfg, gistId: g.id, lastSynced: stamp } };
+    }
+    const remote = await readRemote(f, cfg.token, cfg.gistId), rs = remote.meta && remote.meta.updatedAt || "";
+    const d = decide(stamp, rs, cfg.lastSynced || "");
+    if (d === "noop") return { action: "noop", cfg: { ...cfg, lastSynced: stamp } };
+    if (d === "push") {
+      await call(f, `${API}/${cfg.gistId}`, cfg.token, "PATCH", { files: content(local) });
+      return { action: "push", cfg: { ...cfg, lastSynced: stamp } };
+    }
+    if (d === "pull") return { action: "pull", state: remote, cfg: { ...cfg, lastSynced: rs } };
+    return { action: "conflict", local, remote, cfg };
+  }
+  async function resolveConflict(choice2, cfg, local, remote, f = (...a) => fetch(...a)) {
+    if (choice2 === "remote") return { action: "pull", state: remote, cfg: { ...cfg, lastSynced: remote.meta && remote.meta.updatedAt || "" } };
+    const stamp = local.meta && local.meta.updatedAt || "";
+    await call(f, `${API}/${cfg.gistId}`, cfg.token, "PATCH", { files: content(local) });
+    return { action: "push", cfg: { ...cfg, lastSynced: stamp } };
+  }
+  var CFG = "si-tracker-sync";
+  var loadCfg = (storage = globalThis.localStorage) => {
+    try {
+      return JSON.parse(storage.getItem(CFG)) || {};
+    } catch {
+      return {};
+    }
+  };
+  var saveCfg = (cfg, storage = globalThis.localStorage) => {
+    try {
+      storage.setItem(CFG, JSON.stringify(cfg));
+    } catch {
+    }
+  };
+
+  // js/syncer.js
+  function createSyncer(ctx2, deps = {}) {
+    const f = deps.fetch || ((...a) => fetch(...a));
+    let cfg = loadCfg(), running = false, again = false, timer = null, poll = null;
+    let status = { state: cfg.token ? "idle" : "off", at: cfg.at || "", msg: "" };
+    const set = (p) => {
+      status = { ...status, ...p };
+      document.dispatchEvent(new CustomEvent("sync-status"));
+    };
+    async function run() {
+      if (!cfg.token) return;
+      if (running) {
+        again = true;
+        return;
+      }
+      running = true;
+      set({ state: "syncing", msg: "" });
+      try {
+        let r = await syncOnce(cfg, ctx2.state, f);
+        if (r.action === "conflict") {
+          const pick = await choice("Both devices changed", "This device and your other device both have newer changes. Which one should win? Whatever you replace is kept: this device keeps a copy you can undo from Settings, and GitHub keeps older versions.", ["Keep this device", "Use the other device"]);
+          if (pick === null) {
+            set({ state: "conflict", msg: "Sync is paused until you choose which version to keep." });
+            return;
+          }
+          r = await resolveConflict(pick === 0 ? "local" : "remote", cfg, r.local, r.remote, f);
+        }
+        if (r.action === "pull") {
+          savePrev(ctx2.state);
+          ctx2.replaceState(r.state);
+        }
+        if (r.cfg) {
+          cfg = { ...r.cfg, at: (/* @__PURE__ */ new Date()).toISOString() };
+          saveCfg(cfg);
+        }
+        set({ state: "ok", at: cfg.at, msg: "" });
+      } catch (e) {
+        set({ state: e.code === "network" ? "offline" : "error", msg: e.message });
+      } finally {
+        running = false;
+        if (again) {
+          again = false;
+          schedulePush(500);
+        }
+      }
+    }
+    function schedulePush(ms = 3e3) {
+      if (!cfg.token) return;
+      clearTimeout(timer);
+      timer = setTimeout(run, ms);
+    }
+    return {
+      status: () => status,
+      cfg: () => ({ connected: !!cfg.token, gistId: cfg.gistId || "" }),
+      syncNow: run,
+      schedulePush,
+      async connect(token, gistId) {
+        cfg = { token: token.trim(), gistId: (gistId || "").trim() || void 0, lastSynced: "" };
+        saveCfg(cfg);
+        await run();
+        if (status.state === "error") {
+          const m = status.msg;
+          cfg = {};
+          saveCfg(cfg);
+          set({ state: "off", msg: m });
+        }
+      },
+      disconnect() {
+        cfg = {};
+        saveCfg(cfg);
+        clearTimeout(timer);
+        set({ state: "off", at: "", msg: "" });
+      },
+      start() {
+        if (cfg.token) run();
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) run();
+        });
+        poll = setInterval(() => {
+          if (!document.hidden) run();
+        }, 6e4);
+      }
+    };
+  }
+
+  // js/app.js
+  var { state, storageOk } = load();
+  var override = (() => {
+    try {
+      return new URLSearchParams(location.search).get("today");
+    } catch {
+      return null;
+    }
+  })();
+  var ctx = {
+    state,
+    go,
+    today: () => override && /^\d{4}-\d{2}-\d{2}$/.test(override) ? override : today(),
+    commit(mutator) {
+      if (mutator) {
+        mutator(state);
+        state.meta = { updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
+      }
+      save(state);
+      renderAll();
+      if (mutator && ctx.sync) ctx.sync.schedulePush();
+    },
+    /** Swap in state from another device. Keeps its stamp, saves locally, does not trigger a push. */
+    replaceState(next) {
+      for (const k of Object.keys(state)) delete state[k];
+      Object.assign(state, next);
+      save(state);
+      renderAll();
+    },
+    sync: null
+  };
+  register("today", "Today", render);
+  register("roadmap", "Roadmap", render2);
+  register("dsa", "DSA log", render3);
+  register("weekly", "Weekly log", render4);
+  register("milestones", "Review gates", render5);
+  register("projects", "Projects", render6);
+  register("mocks", "Mocks", render7);
+  register("academic", "Academic", render8);
+  register("track", "Track decision", render9);
+  register("applications", "Applications", render10);
+  register("resources", "Resources", render11);
+  register("prefs", "Settings", render12);
+  function renderNav() {
+    const nav = document.getElementById("nav");
+    nav.replaceChildren();
+    nav.append(h("div", { class: "brand" }, "SI Tracker", h("small", {}, "Dec 2026 to Jul 2028"), h("small", { id: "sync-line" })));
+    paintSync();
+    const cur = current();
+    for (const v of list()) {
+      if (v.name === "prefs") nav.append(h("div", { class: "gap" }));
+      const n = v.name === "today" ? dueCount(state, ctx.today()) : 0;
+      nav.append(h("a", { href: "#" + v.name, "aria-current": v.name === cur.name ? "page" : null }, v.label, n ? h("span", { class: "count" }, n) : ""));
+    }
+  }
+  var ago = (iso) => {
+    const m = Math.round((Date.now() - new Date(iso)) / 6e4);
+    return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+  };
+  function paintSync() {
+    const el = document.getElementById("sync-line"), st = ctx.sync && ctx.sync.status();
+    if (!el || !st) return;
+    el.textContent = { off: "", idle: "Sync on", syncing: "Syncing...", ok: st.at ? "Synced " + ago(st.at) : "Synced", offline: "Offline, will retry", error: "Sync problem, see Settings", conflict: "Sync paused" }[st.state] || "";
+    el.style.color = st.state === "error" || st.state === "conflict" ? "var(--over)" : "";
+  }
+  document.addEventListener("sync-status", paintSync);
+  function renderAll() {
+    const main = document.getElementById("main");
+    const y = window.scrollY;
+    main.replaceChildren();
+    if (!storageOk) main.append(h("div", { class: "warn" }, "This browser is blocking saved data, so changes will be lost when you close the tab. Use Settings to export a backup, or allow site data."));
+    renderNav();
+    current().render(main, ctx);
+    window.scrollTo(0, y);
+  }
+  subscribe(() => {
+    renderAll();
+    window.scrollTo(0, 0);
+  });
+  renderAll();
+  window.__ctx = ctx;
+  startReminders(() => ctx, renderAll);
+  if (SYNC) {
+    ctx.sync = createSyncer(ctx);
+    ctx.sync.start();
+    renderAll();
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key !== STORAGE_KEY || !e.newValue) return;
+    const fresh = load().state;
+    for (const k of Object.keys(state)) delete state[k];
+    Object.assign(state, fresh);
+    renderAll();
+  });
+})();
+</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body></html>
